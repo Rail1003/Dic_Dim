@@ -1,0 +1,14 @@
+{
+    "name": "DiceAndDimensions.Rules",
+    "rootNamespace": "DiceAndDimensions.Rules",
+    "references": [],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}
