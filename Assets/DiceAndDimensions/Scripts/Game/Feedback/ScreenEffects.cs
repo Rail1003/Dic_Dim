@@ -15,6 +15,7 @@ namespace DiceAndDimensions
         Transform _flashQuad;
         float _wounded, _woundedTarget, _flashAlpha, _darkTarget, _darkAlpha, _whiteAlpha, _healGlow;
         Coroutine _slowMotion;
+        float _normalTimeScale = 1f;
 
         public static ScreenEffects Create(Transform head)
         {
@@ -120,21 +121,23 @@ namespace DiceAndDimensions
         {
             if (GameSettings.Comfort) return;
             _whiteAlpha = 0.45f;
+            // Запоминаем обычную скорость времени, чтобы вернуть именно её (тесты ускоряют игру).
             if (_slowMotion != null) StopCoroutine(_slowMotion);
+            else _normalTimeScale = Time.timeScale;
             _slowMotion = StartCoroutine(SlowMotion());
         }
 
         IEnumerator SlowMotion()
         {
-            Time.timeScale = 0.3f;
+            Time.timeScale = _normalTimeScale * 0.3f;
             yield return new WaitForSecondsRealtime(0.22f);
-            Time.timeScale = 1f;
+            Time.timeScale = _normalTimeScale;
             _slowMotion = null;
         }
 
         void OnDestroy()
         {
-            Time.timeScale = 1f;
+            if (_slowMotion != null) Time.timeScale = _normalTimeScale;
             if (Instance == this) Instance = null;
         }
     }

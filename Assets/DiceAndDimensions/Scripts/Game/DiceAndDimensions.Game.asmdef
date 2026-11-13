@@ -1,0 +1,21 @@
+{
+    "name": "DiceAndDimensions.Game",
+    "rootNamespace": "DiceAndDimensions",
+    "references": [
+        "DiceAndDimensions.Rules",
+        "Unity.TextMeshPro",
+        "Unity.InputSystem",
+        "Oculus.VR",
+        "meta.xr.mrutilitykit",
+        "Meta.XR.EnvironmentDepth"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
