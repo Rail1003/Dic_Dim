@@ -20,6 +20,9 @@ namespace DiceAndDimensions.Tests
         [SetUp]
         public void SetUp()
         {
+            // Прогон не зависит от того, подключён ли Quest через Link: всегда мышь, клавиатура и тестовая комната.
+            PlatformRegistry.CreatePlatform = () => null;
+            PlatformRegistry.CreateRoomSource = () => new SimulatedRoomSource();
             Time.timeScale = 10f;
         }
 
@@ -29,7 +32,7 @@ namespace DiceAndDimensions.Tests
             Time.timeScale = 1f;
             UiPanel.CloseAll();
             Game.Engine = null;
-            foreach (var go in Object.FindObjectsByType<GameObject>(FindObjectsSortMode.None))
+            foreach (var go in Object.FindObjectsByType<GameObject>())
             {
                 if (go == null || go.transform.parent != null) continue;
                 if (go.name.ToLowerInvariant().Contains("test")) continue;

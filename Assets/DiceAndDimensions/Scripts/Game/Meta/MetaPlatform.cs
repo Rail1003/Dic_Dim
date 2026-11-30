@@ -7,8 +7,10 @@ namespace DiceAndDimensions
 {
     /// <summary>
     /// Входной слой для Meta Quest 3 на Meta XR Core SDK (GDD, разделы 2 и 9): OVRCameraRig, контроллеры,
-    /// вибрация, passthrough и окклюзия по карте глубины. Единственный файл вместе с MrukRoomSource,
-    /// который знает о Meta SDK, — остальная игра работает через <see cref="IXrPlatform"/>.
+    /// вибрация, passthrough и окклюзия по карте глубины. Игра запускается на ПК и выводится в Quest 3
+    /// через Meta Quest Link (кабель или Air Link); тот же код работает и в автономной сборке под Android.
+    /// Единственный файл вместе с MrukRoomSource, который знает о Meta SDK, — остальная игра работает
+    /// через <see cref="IXrPlatform"/>.
     /// </summary>
     public sealed class MetaXrPlatform : MonoBehaviour, IXrPlatform
     {
@@ -21,7 +23,13 @@ namespace DiceAndDimensions
         OVRCameraRig _rig;
         readonly float[] _vibrationUntil = new float[2];
 
-        public string Name => "Meta Quest (Meta XR Core SDK)";
+        public string Name => Application.platform == RuntimePlatform.Android ? "Meta Quest (автономно)" : "Meta Quest через Link";
+
+        /// <summary>
+        /// Видит ли игрок свою комнату. Через Link passthrough работает, только если в приложении
+        /// Meta Quest Link включено «Passthrough over Meta Quest Link»; пока он запускается — считаем, что да.
+        /// </summary>
+        public bool SeesRealRoom => OVRManager.IsInsightPassthroughInitialized() || OVRManager.IsInsightPassthroughInitPending();
         public Transform Head => _rig.centerEyeAnchor;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -36,7 +44,7 @@ namespace DiceAndDimensions
             var rig = FindAnyObjectByType<OVRCameraRig>();
             if (!OVRManager.isHmdPresent)
             {
-                // Гарнитуры нет (редактор): отдаём управление мыши и клавиатуре, риг не трогает камеру.
+                // Гарнитура не подключена через Link: отдаём управление мыши и клавиатуре, риг не трогает камеру.
                 if (rig != null) rig.enabled = false;
                 return null;
             }
@@ -121,6 +129,7 @@ namespace DiceAndDimensions
     /// <summary>
     /// Слой комнаты на Mixed Reality Utility Kit (GDD, раздел 5): загружает размеченную модель комнаты
     /// из системной настройки пространства Quest 3 и переводит её в <see cref="RoomModel"/>.
+    /// Через Link данные комнаты приходят с гарнитуры, если в приложении Link включено «Spatial Data over Meta Quest Link».
     /// </summary>
     public sealed class MrukRoomSource : IRoomSource
     {
@@ -171,7 +180,11 @@ namespace DiceAndDimensions
                         State = RoomScanState.Ready;
                         break;
                     case MRUK.LoadDeviceResult.NoScenePermission:
+#if UNITY_ANDROID && !UNITY_EDITOR
+                        // Автономная сборка: системный запрос разрешения. Через Link его заменяет
+                        // настройка «Spatial Data over Meta Quest Link» в приложении Link на ПК.
                         UnityEngine.Android.Permission.RequestUserPermission(OVRPermissionsRequester.ScenePermission);
+#endif
                         State = RoomScanState.NoPermission;
                         break;
                     case MRUK.LoadDeviceResult.NoRoomsFound:

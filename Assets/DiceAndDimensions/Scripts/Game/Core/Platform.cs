@@ -24,8 +24,8 @@ namespace DiceAndDimensions
 
     /// <summary>
     /// Входной слой (GDD, раздел 10): всё, что игре нужно от гарнитуры и контроллеров.
-    /// Реализация для Quest — <c>MetaXrPlatform</c> (Meta XR Core SDK); в редакторе без гарнитуры —
-    /// <c>DesktopPlatform</c> с мышью и клавиатурой. Остальной код о SDK не знает.
+    /// Реализация для Quest 3 через Link — <c>MetaXrPlatform</c> (Meta XR Core SDK); без подключённой
+    /// гарнитуры — <c>DesktopPlatform</c> с мышью и клавиатурой. Остальной код о SDK не знает.
     /// </summary>
     public interface IXrPlatform
     {
@@ -33,6 +33,8 @@ namespace DiceAndDimensions
         Transform Head { get; }
         HandState GetHand(HandSide side);
         void Vibrate(HandSide side, float amplitude, float seconds);
+        /// <summary>Видит ли игрок настоящую комнату (passthrough). Если нет — игра рисует её модель.</summary>
+        bool SeesRealRoom { get; }
     }
 
     public enum RoomScanState { Loading, Ready, NoPermission, NotScanned, Failed }

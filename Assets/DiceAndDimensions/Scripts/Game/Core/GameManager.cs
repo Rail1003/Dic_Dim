@@ -27,6 +27,7 @@ namespace DiceAndDimensions
         int _stage;
         TMPro.TextMeshPro _banner;
         float _bannerUntil;
+        float _passthroughCheckAt = -1f;
 
         public static GameManager Create()
         {
@@ -82,12 +83,31 @@ namespace DiceAndDimensions
                 if (Time.time > _bannerUntil) _banner.gameObject.SetActive(false);
             }
 
+            CheckPassthrough();
             if (Application.isEditor) EditorShortcuts();
         }
 
-        void Banner(string text, float seconds = 3f)
+        /// <summary>
+        /// Через Link passthrough включается отдельной настройкой приложения Meta Quest Link. Если его нет,
+        /// игра остаётся играбельной — комнату рисует <see cref="RoomVisual"/>, — но подсказываем, как включить.
+        /// </summary>
+        void CheckPassthrough()
+        {
+            if (Game.Platform == null || Game.Platform is DesktopPlatform) return;
+            if (_passthroughCheckAt < 0f) _passthroughCheckAt = Time.unscaledTime + 6f;
+            if (_passthroughCheckAt == float.MaxValue || Time.unscaledTime < _passthroughCheckAt) return;
+            _passthroughCheckAt = float.MaxValue;
+            if (Game.Platform.SeesRealRoom) return;
+
+            Debug.LogWarning("[D&D] Passthrough через Link не запустился: в приложении Meta Quest Link включи " +
+                             "Settings → Beta → Developer Runtime Features → Passthrough over Meta Quest Link. Пока комната показана моделью.");
+            Banner("Passthrough через Link выключен.\nВ приложении Meta Quest Link: Settings → Beta →\nPassthrough over Meta Quest Link", 9f, 0.3f);
+        }
+
+        void Banner(string text, float seconds = 3f, float fontSize = 0.6f)
         {
             _banner.text = text;
+            _banner.fontSize = fontSize;
             _banner.gameObject.SetActive(true);
             _bannerUntil = Time.time + seconds;
         }
@@ -124,6 +144,7 @@ namespace DiceAndDimensions
             Game.Room = room;
             Game.Spawns = new SpawnMap(room);
             RoomNavigation.Build(room);
+            RoomVisual.Show(room);
             Debug.Log("[D&D] Комната: дверей " + room.Doors.Count + ", окон " + room.Windows.Count + ", мебели " + room.Furniture.Count +
                       ", точек появления " + Game.Spawns.Points.Count + ", навигация " + (RoomNavigation.Built ? "построена" : "по прямой") +
                       (room.Simulated ? " (тестовая комната)" : ""));
@@ -134,8 +155,14 @@ namespace DiceAndDimensions
             string text;
             switch (state)
             {
-                case RoomScanState.NoPermission: text = "Игре нужен доступ к данным пространства. Разреши его в настройках гарнитуры и повтори."; break;
-                case RoomScanState.NotScanned: text = "Комната ещё не отсканирована. Открой настройку пространства Quest, отметь стены, двери и мебель."; break;
+                case RoomScanState.NoPermission:
+                    text = Application.platform == RuntimePlatform.Android
+                        ? "Игре нужен доступ к данным пространства. Разреши его в настройках гарнитуры и повтори."
+                        : "Данные комнаты не приходят через Link. В приложении Meta Quest Link на ПК: Settings → Beta → Developer Runtime Features → включи «Spatial Data over Meta Quest Link» и повтори.";
+                    break;
+                case RoomScanState.NotScanned:
+                    text = "Комната ещё не отсканирована. На гарнитуре: Настройки → Физическое пространство → Настройка пространства; отметь стены, двери и мебель, затем повтори.";
+                    break;
                 case RoomScanState.Loading: text = "Модель комнаты не загрузилась вовремя."; break;
                 default: text = "Не удалось прочитать модель комнаты."; break;
             }
@@ -485,5 +512,7 @@ namespace DiceAndDimensions
         }
 
         public void Vibrate(HandSide side, float amplitude, float seconds) { }
+
+        public bool SeesRealRoom => false;
     }
 }

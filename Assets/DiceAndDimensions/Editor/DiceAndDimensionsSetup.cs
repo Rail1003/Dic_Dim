@@ -51,7 +51,8 @@ namespace DiceAndDimensions.EditorTools
                 AddSceneToBuild();
                 AssetDatabase.SaveAssets();
                 Debug.Log("[Dice & Dimensions] Проект подготовлен: сцена " + ScenePath + ", ассеты " + AssetDatabase.GetAssetPath(assets) +
-                          ". Дальше: Meta → Tools → Project Setup Tool → Fix All, затем сборка под Android.");
+                          ". Запуск с ПК через Quest Link: меню «Dice & Dimensions → Настроить запуск с ПК через Quest Link», " +
+                          "затем Meta → Tools → Project Setup Tool → Fix All для вкладки Windows.");
             }
             catch (System.Exception exception)
             {
