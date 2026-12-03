@@ -25,21 +25,21 @@ namespace DiceAndDimensions.EditorTools
             {
                 if (Application.isBatchMode || EditorApplication.isPlayingOrWillChangePlaymode) return;
                 if (File.Exists(ScenePath) && File.Exists(AssetsPath)) return;
-                Run(false);
+                Run();
             };
         }
 
         [MenuItem("Dice && Dimensions/Подготовить проект (сцена, материалы, сборка)")]
-        static void RunFromMenu() => Run(true);
+        static void RunFromMenu() => Run();
 
         [MenuItem("Dice && Dimensions/Открыть игровую сцену")]
         static void OpenScene()
         {
-            if (!File.Exists(ScenePath)) Run(false);
+            if (!File.Exists(ScenePath)) Run();
             if (EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) EditorSceneManager.OpenScene(ScenePath);
         }
 
-        static void Run(bool rebuildScene)
+        static void Run()
         {
             try
             {
@@ -47,7 +47,7 @@ namespace DiceAndDimensions.EditorTools
                 EnsureFolder(Root + "/Scenes");
                 EnsureFolder(MaterialsFolder);
                 var assets = CreateAssets();
-                if (rebuildScene || !File.Exists(ScenePath)) CreateScene();
+                if (!File.Exists(ScenePath)) CreateScene();
                 AddSceneToBuild();
                 AssetDatabase.SaveAssets();
                 Debug.Log("[Dice & Dimensions] Проект подготовлен: сцена " + ScenePath + ", ассеты " + AssetDatabase.GetAssetPath(assets) +
@@ -182,7 +182,10 @@ namespace DiceAndDimensions.EditorTools
 
             var game = new GameObject("Dice & Dimensions");
             EditorSceneManager.MoveGameObjectToScene(game, scene);
-            game.AddComponent<GameBootstrap>();
+            var gameManager = game.AddComponent<GameManager>();
+            var prefab = Resources.Load<GameObject>("GameLayout");
+            var layout = (GameObject)PrefabUtility.InstantiatePrefab(prefab, game.transform);
+            gameManager.Layout = layout.GetComponent<GameLayout>();
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorSceneManager.CloseScene(scene, true);

@@ -12,10 +12,15 @@ namespace DiceAndDimensions
     {
         GameObject _content;
 
-        public static RoomVisual Show(RoomModel room)
+        public static void HideCurrent()
         {
             var existing = FindAnyObjectByType<RoomVisual>();
             if (existing != null) Destroy(existing.gameObject);
+        }
+
+        public static RoomVisual Show(RoomModel room)
+        {
+            HideCurrent();
             var visual = new GameObject("DD Room Visual").AddComponent<RoomVisual>();
             visual.Build(room);
             return visual;

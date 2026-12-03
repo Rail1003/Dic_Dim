@@ -20,6 +20,7 @@ namespace DiceAndDimensions
     /// </summary>
     public sealed class GameManager : MonoBehaviour
     {
+        public GameLayout Layout;
         IRoomSource _roomSource;
         CombatDirector _director;
         TurnTimerView _timer;
@@ -36,6 +37,14 @@ namespace DiceAndDimensions
 
         IEnumerator Start()
         {
+            if (Layout == null) Layout = GetComponentInChildren<GameLayout>(true);
+            if (Layout == null)
+            {
+                var prefab = Resources.Load<GameObject>("GameLayout");
+                Layout = Instantiate(prefab, transform).GetComponent<GameLayout>();
+            }
+            Layout.Initialize();
+
             // Входной слой: Quest через Meta XR SDK, иначе — мышь и клавиатура в редакторе.
             IXrPlatform platform = PlatformRegistry.CreatePlatform != null ? PlatformRegistry.CreatePlatform() : null;
             if (platform == null) platform = DesktopPlatform.Create();
@@ -52,13 +61,14 @@ namespace DiceAndDimensions
 
             Sfx.Create(platform.Head);
             ScreenEffects.Create(platform.Head);
-            Game.Rig = PlayerRig.Create();
+            Game.Rig = Layout.Player;
+            Game.Rig.Initialize();
             PlayerCombat.Create(Game.Rig);
             UiPointer.Create(Game.Rig);
-            FeedbackDirector.Create();
+
             if (DebugOverlay.Allowed) DebugOverlay.Create();
             _timer = TurnTimerView.Create();
-            _director = CombatDirector.Create();
+            _director = Layout.Combat;
             _director.StageCleared += OnStageCleared;
             _director.PlayerDefeated += OnPlayerDefeated;
 
@@ -83,6 +93,11 @@ namespace DiceAndDimensions
                 if (Time.time > _bannerUntil) _banner.gameObject.SetActive(false);
             }
 
+            if (Layout != null && Game.Room != null && _roomSource == Layout.TestRoom)
+            {
+                bool visible = !Game.Platform.SeesRealRoom;
+                if (Layout.TestRoom.gameObject.activeSelf != visible) Layout.TestRoom.gameObject.SetActive(visible);
+            }
             CheckPassthrough();
             if (Application.isEditor) EditorShortcuts();
         }
@@ -117,12 +132,12 @@ namespace DiceAndDimensions
         IEnumerator AnalyzeRoom(bool simulated)
         {
             UiPanel.CloseAll();
-            var wait = UiPanel.Create("Анализ комнаты", 1f, 0.4f);
-            wait.AddText("Читаю модель комнаты: стены, двери, окна и мебель…", -0.03f, 0.3f, 0.2f);
+            var wait = Layout.Show("RoomScan");
 
             _roomSource = simulated || PlatformRegistry.CreateRoomSource == null
-                ? new SimulatedRoomSource()
+                ? Layout.TestRoom
                 : PlatformRegistry.CreateRoomSource();
+            if (_roomSource is SimulatedRoomSource) _roomSource = Layout.TestRoom;
             _roomSource.Load();
 
             float timeout = Time.unscaledTime + 20f;
@@ -141,10 +156,13 @@ namespace DiceAndDimensions
 
         void UseRoom(RoomModel room)
         {
+            bool useSceneRoom = _roomSource == Layout.TestRoom;
+            Layout.TestRoom.gameObject.SetActive(useSceneRoom && !Game.Platform.SeesRealRoom);
+            if (useSceneRoom) RoomVisual.HideCurrent();
+            else RoomVisual.Show(room);
             Game.Room = room;
             Game.Spawns = new SpawnMap(room);
             RoomNavigation.Build(room);
-            RoomVisual.Show(room);
             Debug.Log("[D&D] Комната: дверей " + room.Doors.Count + ", окон " + room.Windows.Count + ", мебели " + room.Furniture.Count +
                       ", точек появления " + Game.Spawns.Points.Count + ", навигация " + (RoomNavigation.Built ? "построена" : "по прямой") +
                       (room.Simulated ? " (тестовая комната)" : ""));
@@ -167,19 +185,23 @@ namespace DiceAndDimensions
                 default: text = "Не удалось прочитать модель комнаты."; break;
             }
 
-            var panel = UiPanel.Create("Комната не готова", 1.1f, 0.75f);
-            panel.AddText(text, 0.12f, 0.3f, 0.25f);
-            panel.AddButton("Настроить пространство", 0f, -0.06f, 0.8f, 0.1f, () =>
+            var panel = Layout.Show("RoomProblem");
+            panel.SetText("Message", text);
+            panel.Bind("Setup", () =>
             {
                 _roomSource.RequestSpaceSetup();
                 StartCoroutine(AnalyzeRoom(false));
             });
-            panel.AddButton("Повторить", 0f, -0.18f, 0.8f, 0.1f, () => StartCoroutine(AnalyzeRoom(false)));
-            panel.AddButton("Играть в тестовой комнате", 0f, -0.3f, 0.8f, 0.1f, () =>
+            panel.Bind("Retry", () => StartCoroutine(AnalyzeRoom(false)));
+            panel.Bind("Simulate", () =>
             {
                 UiPanel.CloseAll();
                 var head = Game.Platform.Head.position;
-                UseRoom(SimulatedRoomSource.Build(head, Mathf.Min(0f, head.y - 1.2f)));
+                if (!(Game.Platform is DesktopPlatform))
+                    Layout.TestRoom.transform.position = new Vector3(head.x, Mathf.Min(0f, head.y - 1.2f), head.z);
+                _roomSource = Layout.TestRoom;
+                _roomSource.Load();
+                UseRoom(_roomSource.Model);
                 ShowMainMenu();
             });
         }
@@ -193,54 +215,35 @@ namespace DiceAndDimensions
             Game.Rig.ClearEquipment();
             _player = null;
 
-            var panel = UiPanel.Create("Dice & Dimensions", 1f, 0.72f);
-            panel.AddText("Твоя комната — подземелье. Кости бросаются, цифр нет.", 0.2f, 0.26f, 0.08f);
-            panel.AddButton("Начать игру", 0f, 0.06f, 0.7f, 0.12f, ShowClassSelect);
-            panel.AddButton("Настройки", 0f, -0.09f, 0.7f, 0.12f, ShowSettings);
-            panel.AddButton("Выход из игры", 0f, -0.24f, 0.7f, 0.12f, Application.Quit);
+            var panel = Layout.Show("Main");
+            panel.Bind("Start", ShowClassSelect);
+            panel.Bind("Settings", ShowSettings);
+            panel.Bind("Quit", Application.Quit);
         }
 
         void ShowSettings()
         {
             UiPanel.CloseAll();
-            var panel = UiPanel.Create("Настройки", 1.2f, 1.05f);
-            float y = 0.32f;
-
-            void Stepper(string name, Func<float> get, Action<float> set)
+            var panel = Layout.Show("Settings");
+            void Stepper(string id, string name, Func<float> get, Action<float> set)
             {
-                var label = panel.AddText("", y, 0.3f, 0.08f, -0.2f, 0.7f);
-                void Refresh() => label.text = name + ": " + Mathf.RoundToInt(get() * 100f) + " %";
+                void Refresh() => panel.SetText(id, name + ": " + Mathf.RoundToInt(get() * 100f) + " %");
                 Refresh();
-                panel.AddButton("−", 0.32f, y, 0.1f, 0.09f, () => { set(get() - 0.1f); Refresh(); });
-                panel.AddButton("+", 0.46f, y, 0.1f, 0.09f, () => { set(get() + 0.1f); Refresh(); Game.VibrateBoth(0.6f, 0.08f); });
-                y -= 0.12f;
+                panel.Bind(id + "Minus", () => { set(get() - 0.1f); Refresh(); });
+                panel.Bind(id + "Plus", () => { set(get() + 0.1f); Refresh(); Game.VibrateBoth(0.6f, 0.08f); });
             }
+            Stepper("Music", "Громкость музыки", () => GameSettings.MusicVolume, GameSettings.SetMusicVolume);
+            Stepper("Sfx", "Громкость эффектов", () => GameSettings.SfxVolume, GameSettings.SetSfxVolume);
+            Stepper("Vibration", "Сила вибрации", () => GameSettings.Vibration, GameSettings.SetVibration);
 
-            Stepper("Громкость музыки", () => GameSettings.MusicVolume, GameSettings.SetMusicVolume);
-            Stepper("Громкость эффектов", () => GameSettings.SfxVolume, GameSettings.SetSfxVolume);
-            Stepper("Сила вибрации", () => GameSettings.Vibration, GameSettings.SetVibration);
-
-            UiButton handButton = null;
-            handButton = panel.AddButton("", 0f, y, 0.9f, 0.1f, () =>
-            {
-                GameSettings.SetRightHanded(!GameSettings.RightHanded);
-                handButton.Label.text = "Ведущая рука: " + (GameSettings.RightHanded ? "правая" : "левая");
-            }, 0.32f);
-            handButton.Label.text = "Ведущая рука: " + (GameSettings.RightHanded ? "правая" : "левая");
-            y -= 0.12f;
-
-            UiButton comfortButton = null;
-            comfortButton = panel.AddButton("", 0f, y, 0.9f, 0.1f, () =>
-            {
-                GameSettings.SetComfort(!GameSettings.Comfort);
-                comfortButton.Label.text = "Режим комфорта (без вспышек и замедлений): " + (GameSettings.Comfort ? "вкл" : "выкл");
-            }, 0.26f);
-            comfortButton.Label.text = "Режим комфорта (без вспышек и замедлений): " + (GameSettings.Comfort ? "вкл" : "выкл");
-            y -= 0.12f;
-
-            panel.AddButton("Повторный анализ комнаты", 0f, y, 0.9f, 0.1f, () => StartCoroutine(AnalyzeRoom(false)), 0.32f);
-            y -= 0.14f;
-            panel.AddButton("Назад", 0f, y, 0.5f, 0.1f, ShowMainMenu);
+            void RefreshHand() => panel.SetText("Hand", "Ведущая рука: " + (GameSettings.RightHanded ? "правая" : "левая"));
+            void RefreshComfort() => panel.SetText("Comfort", "Режим комфорта (без вспышек и замедлений): " + (GameSettings.Comfort ? "вкл" : "выкл"));
+            RefreshHand();
+            RefreshComfort();
+            panel.Bind("Hand", () => { GameSettings.SetRightHanded(!GameSettings.RightHanded); RefreshHand(); });
+            panel.Bind("Comfort", () => { GameSettings.SetComfort(!GameSettings.Comfort); RefreshComfort(); });
+            panel.Bind("Scan", () => StartCoroutine(AnalyzeRoom(false)));
+            panel.Bind("Back", ShowMainMenu);
         }
 
         void ShowClassSelect()
@@ -250,33 +253,26 @@ namespace DiceAndDimensions
             Game.Rig.ClearEquipment();
             _player = null;
 
-            var panel = UiPanel.Create("Выбор класса", 1.3f, 0.85f);
-            panel.AddButton("Воин", -0.31f, 0.2f, 0.56f, 0.12f, ShowLoadoutSelect);
-            panel.AddText("Оружие, доспехи и щит. За время действия — сколько угодно ударов, по одному на каждый взмах.", 0f, 0.3f, 0.3f, -0.31f, 0.56f)
-                .transform.localPosition = new Vector3(-0.31f, -0.03f, -0.004f);
-            panel.AddButton("Волшебник", 0.31f, 0.2f, 0.56f, 0.12f, () => ShowSpellSelect(new Wizard(), true));
-            panel.AddText("Гримуар и заклинания. Одно заклинание за время действия; сильные расходуют ячейки.", 0f, 0.3f, 0.3f, 0.31f, 0.56f)
-                .transform.localPosition = new Vector3(0.31f, -0.03f, -0.004f);
-            panel.AddButton("Назад", 0f, -0.3f, 0.4f, 0.1f, ShowMainMenu);
+            var panel = Layout.Show("Class");
+            panel.Bind("Fighter", ShowLoadoutSelect);
+            panel.Bind("Wizard", () => ShowSpellSelect(new Wizard(), true));
+            panel.Bind("Back", ShowMainMenu);
         }
 
         void ShowLoadoutSelect()
         {
             UiPanel.CloseAll();
-            var panel = UiPanel.Create("Снаряжение воина", 1.4f, 1.1f);
-            float y = 0.3f;
+            var panel = Layout.Show("Loadout");
             foreach (var loadout in Progression.AllLoadouts)
             {
                 var chosen = loadout;
-                panel.AddButton(Progression.LoadoutName(loadout), -0.4f, y, 0.52f, 0.14f, () =>
+                panel.Bind(loadout.ToString(), () =>
                 {
                     _player = new Fighter(chosen);
                     BeginRun();
-                }, 0.3f);
-                panel.AddText(Progression.LoadoutDescription(loadout), y, 0.24f, 0.16f, 0.27f, 0.78f).alignment = TMPro.TextAlignmentOptions.Left;
-                y -= 0.19f;
+                });
             }
-            panel.AddButton("Назад", 0f, -0.45f, 0.4f, 0.1f, ShowClassSelect);
+            panel.Bind("Back", ShowClassSelect);
         }
 
         /// <summary>Выбор заклинаний: на 1-м уровне — 2 заговора из 4, далее по таблице GDD.</summary>
@@ -284,30 +280,24 @@ namespace DiceAndDimensions
         {
             UiPanel.CloseAll();
             var choice = SpellCatalog.ChoiceForLevel(wizard.Level);
-            var panel = UiPanel.Create(choice.Title + ": выбери " + choice.PickCount, 1.5f, 0.42f + choice.Options.Length * 0.17f);
+            var panel = Layout.Show("Spells" + wizard.Level);
             var picked = new List<SpellId>();
-            var buttons = new List<UiButton>();
             UiButton done = null;
-            float y = panel.Height * 0.5f - 0.2f;
 
             foreach (var id in choice.Options)
             {
                 var spell = id;
-                var def = SpellCatalog.Get(id);
                 UiButton button = null;
-                button = panel.AddButton(def.NameRu, -0.47f, y, 0.48f, 0.13f, () =>
+                button = panel.Bind(id.ToString(), () =>
                 {
                     if (picked.Contains(spell)) picked.Remove(spell);
                     else if (picked.Count < choice.PickCount) picked.Add(spell);
                     button.Selected = picked.Contains(spell);
                     done.Interactable = picked.Count == choice.PickCount;
-                }, 0.28f);
-                buttons.Add(button);
-                panel.AddText(def.Summary, y, 0.22f, 0.15f, 0.26f, 0.92f).alignment = TMPro.TextAlignmentOptions.Left;
-                y -= 0.17f;
+                });
             }
 
-            done = panel.AddButton("Готово", 0f, -panel.Height * 0.5f + 0.09f, 0.4f, 0.1f, () =>
+            done = panel.Bind("Done", () =>
             {
                 foreach (var id in picked) wizard.Learn(id);
                 if (newCharacter)
@@ -355,21 +345,20 @@ namespace DiceAndDimensions
             _director.Stop();
             var reward = Progression.For(_player.Class, _player.Level);
 
-            var panel = UiPanel.Create("Этап пройден", 1.2f, 0.75f);
             if (_player is Wizard wizard)
             {
                 var grimoire = Game.Rig.Find<GrimoireItem>();
                 if (grimoire != null) grimoire.RefreshPages();
-                panel.AddText("Силы восстановлены, камни гримуара снова горят.\nТебе открываются новые заклинания: " + reward.Title.ToLowerInvariant() + ".", 0.08f, 0.3f, 0.3f);
-                panel.AddButton("Выбрать заклинания", 0f, -0.24f, 0.7f, 0.11f, () => ShowSpellSelect(wizard, false));
+                var panel = Layout.Show("WizardReward");
+                panel.SetText("Message", "Силы восстановлены, камни гримуара снова горят.\nТебе открываются новые заклинания: " + reward.Title.ToLowerInvariant() + ".");
+                panel.Bind("Choose", () => ShowSpellSelect(wizard, false));
             }
             else
             {
-                panel.AddText("Раны затянулись. Новый навык:", 0.2f, 0.28f, 0.08f);
-                var title = panel.AddText(reward.Title, 0.12f, 0.4f, 0.08f);
-                title.color = new Color(1f, 0.8f, 0.4f);
-                panel.AddText(reward.Description + "\n<i>" + reward.HowTo + "</i>", -0.04f, 0.26f, 0.24f);
-                panel.AddButton("Дальше", 0f, -0.27f, 0.5f, 0.11f, () => StartStage(_stage + 1));
+                var panel = Layout.Show("FighterReward");
+                panel.SetText("Title", reward.Title);
+                panel.SetText("Details", reward.Description + "\n<i>" + reward.HowTo + "</i>");
+                panel.Bind("Next", () => StartStage(_stage + 1));
             }
         }
 
@@ -377,18 +366,13 @@ namespace DiceAndDimensions
         {
             _director.Stop();
             Sfx.Flat("victory");
-            var panel = UiPanel.Create("Победа", 1.1f, 0.6f);
-            panel.AddText("Архилич Мордрейн повержен. Тьма уходит из комнаты — она снова твоя.", 0.06f, 0.32f, 0.25f);
-            panel.AddButton("В главное меню", 0f, -0.18f, 0.7f, 0.11f, ShowMainMenu);
+            Layout.Show("Victory").Bind("Home", ShowMainMenu);
         }
 
         void OnPlayerDefeated()
         {
             _director.Stop();
-            var panel = UiPanel.Create("Поражение", 1.1f, 0.6f);
-            panel.AddText("Сердце остановилось. Подземелье ждёт нового героя.", 0.06f, 0.32f, 0.25f);
-            // Игра начинается заново с выбора класса.
-            panel.AddButton("Начать заново", 0f, -0.18f, 0.7f, 0.11f, ShowClassSelect);
+            Layout.Show("Defeat").Bind("Restart", ShowClassSelect);
         }
 
         // ------------------------------------------------------------------ редактор без гарнитуры

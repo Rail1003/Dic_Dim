@@ -4,6 +4,7 @@ using DiceAndDimensions.Rules;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
+using UnityEngine.SceneManagement;
 
 namespace DiceAndDimensions.Tests
 {
@@ -16,28 +17,34 @@ namespace DiceAndDimensions.Tests
     public class PlaythroughTests
     {
         const float RealTimeout = 420f;
+        Scene _previousScene, _testScene;
+        System.Func<IXrPlatform> _previousPlatform;
+        System.Func<IRoomSource> _previousRoomSource;
 
         [SetUp]
         public void SetUp()
         {
             // Прогон не зависит от того, подключён ли Quest через Link: всегда мышь, клавиатура и тестовая комната.
+            _previousScene = SceneManager.GetActiveScene();
+            _testScene = SceneManager.CreateScene("Dice and Dimensions Playthrough");
+            SceneManager.SetActiveScene(_testScene);
+            _previousPlatform = PlatformRegistry.CreatePlatform;
+            _previousRoomSource = PlatformRegistry.CreateRoomSource;
             PlatformRegistry.CreatePlatform = () => null;
             PlatformRegistry.CreateRoomSource = () => new SimulatedRoomSource();
             Time.timeScale = 10f;
         }
 
-        [TearDown]
-        public void TearDown()
+        [UnityTearDown]
+        public IEnumerator TearDown()
         {
             Time.timeScale = 1f;
             UiPanel.CloseAll();
+            SceneManager.SetActiveScene(_previousScene);
+            yield return SceneManager.UnloadSceneAsync(_testScene);
+            PlatformRegistry.CreatePlatform = _previousPlatform;
+            PlatformRegistry.CreateRoomSource = _previousRoomSource;
             Game.Engine = null;
-            foreach (var go in Object.FindObjectsByType<GameObject>())
-            {
-                if (go == null || go.transform.parent != null) continue;
-                if (go.name.ToLowerInvariant().Contains("test")) continue;
-                Object.Destroy(go);
-            }
             Game.Enemies.Clear();
             Game.Rig = null;
             Game.Platform = null;
@@ -217,6 +224,28 @@ namespace DiceAndDimensions.Tests
         public IEnumerator IdleFighter_FallsAndDeathSavesEndTheRun()
         {
             yield return Play(false, false);
+        }
+
+        [UnityTest]
+        public IEnumerator SceneEdits_AreUsedByMenuAndSpawnMap()
+        {
+            var manager = new GameObject("Game").AddComponent<GameManager>();
+            var prefab = Resources.Load<GameObject>("GameLayout");
+            var layout = Object.Instantiate(prefab, manager.transform).GetComponent<GameLayout>();
+            manager.Layout = layout;
+            var main = System.Array.Find(layout.Menus.GetComponentsInChildren<UiPanel>(true), panel => panel.ScreenId == "Main");
+            var start = System.Array.Find(main.GetComponentsInChildren<UiButton>(true), button => button.ActionId == "Start");
+            var door = System.Array.Find(layout.TestRoom.GetComponentsInChildren<SceneRoomPart>(), part => part.Kind == RoomPartKind.Door);
+            var position = start.transform.localPosition + Vector3.right * 0.1f;
+            start.transform.localPosition = position;
+            start.Label.text = "Войти";
+            door.transform.position += Vector3.right * 0.25f;
+
+            yield return Click("Войти");
+            Assert.AreEqual("Class", UiPanel.Open[0].ScreenId);
+            Assert.AreEqual(position, start.transform.localPosition);
+            Assert.AreSame(layout.Player, Game.Rig);
+            Assert.IsTrue(Game.Spawns.Points.Exists(point => point.Kind == SpawnKind.Door && point.Origin == door.transform.position));
         }
 
         [UnityTest]

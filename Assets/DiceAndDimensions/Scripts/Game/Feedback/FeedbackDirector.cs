@@ -13,14 +13,9 @@ namespace DiceAndDimensions
         static readonly Color BoneColor = new Color(0.95f, 0.93f, 0.85f, 1f);
         static readonly Color SparkColor = new Color(1f, 0.85f, 0.5f, 1f);
 
-        public static FeedbackDirector Create()
-        {
-            var feedback = new GameObject("DD Feedback").AddComponent<FeedbackDirector>();
-            Game.Bus.Published += feedback.Handle;
-            return feedback;
-        }
+        void OnEnable() => Game.Bus.Published += Handle;
 
-        void OnDestroy()
+        void OnDisable()
         {
             Game.Bus.Published -= Handle;
         }

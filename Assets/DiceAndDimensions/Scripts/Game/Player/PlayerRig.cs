@@ -5,192 +5,6 @@ using UnityEngine;
 
 namespace DiceAndDimensions
 {
-    public enum GloveStyle { Bare, Leather, Plate }
-
-    /// <summary>
-    /// Рука игрока (GDD, разделы 2 и 4): контроллер не отображается, вместо него — модель руки,
-    /// пальцы которой сгибаются по хвату и курку. Модель собрана из примитивов как заглушка.
-    /// Локальные оси позы хвата: +Z — от мизинца к большому пальцу (вдоль рукояти),
-    /// −Y — направление раскрытых пальцев, X — нормаль ладони.
-    /// </summary>
-    public sealed class Hand : MonoBehaviour
-    {
-        /// <summary>Наклон направления прицеливания относительно оси рукояти, в градусах.</summary>
-        public const float AimPitch = 60f;
-        const float PressThreshold = 0.55f;
-
-        public HandSide Side { get; private set; }
-        public HandState State { get; private set; }
-        public Item Held { get; set; }
-        /// <summary>Двуручное оружие, которое эта рука поддерживает второй.</summary>
-        public WeaponItem Supporting { get; set; }
-        public Vector3 Velocity { get; private set; }
-        public readonly Renderer[] BracerRunes = new Renderer[3];
-
-        bool _grip, _trigger, _gripPrev, _triggerPrev;
-        Vector3 _lastPosition;
-        Transform[][] _fingers;
-        Transform[] _thumb;
-        Material _skin, _aura;
-        float _auraAlpha, _auraTarget;
-        Color _auraColor = Color.white;
-        GameObject _visual;
-
-        public bool Tracked => State.Tracked;
-        public Vector3 Position => transform.position;
-        public Quaternion Rotation => transform.rotation;
-        public Quaternion AimRotation => transform.rotation * Quaternion.Euler(AimPitch, 0f, 0f);
-        public Vector3 AimDirection => AimRotation * Vector3.forward;
-        /// <summary>Нормаль ладони в мире.</summary>
-        public Vector3 PalmNormal => transform.rotation * (Side == HandSide.Right ? Vector3.left : Vector3.right);
-        public bool GripHeld => _grip;
-        public bool GripDown => _grip && !_gripPrev;
-        public bool GripUp => !_grip && _gripPrev;
-        public bool TriggerHeld => _trigger;
-        public bool TriggerDown => _trigger && !_triggerPrev;
-        public bool TriggerUp => !_trigger && _triggerPrev;
-        public bool Empty => Held == null && Supporting == null;
-
-        public static Hand Create(HandSide side, Transform parent)
-        {
-            var go = Prim.Empty(side == HandSide.Left ? "DD Left Hand" : "DD Right Hand", parent);
-            var hand = go.AddComponent<Hand>();
-            hand.Side = side;
-            hand.Build();
-            return hand;
-        }
-
-        void Build()
-        {
-            _visual = Prim.Empty("Visual", transform);
-            var root = _visual.transform;
-            var n = Side == HandSide.Right ? Vector3.left : Vector3.right;
-            _skin = Mat.Opaque(new Color(0.86f, 0.66f, 0.52f));
-            var palmCenter = -n * 0.03f;
-
-            Prim.Box("Palm", root, palmCenter, new Vector3(0.026f, 0.09f, 0.085f), _skin);
-            Prim.Box("Bracer", root, palmCenter + new Vector3(0f, 0.105f, 0f), new Vector3(0.052f, 0.11f, 0.062f), _skin);
-
-            // Знаки навыков на наруче: светятся, когда навык готов.
-            for (int i = 0; i < 3; i++)
-            {
-                var rune = Prim.Sphere("Rune " + i, root, palmCenter - n * 0.03f + new Vector3(0f, 0.075f + i * 0.03f, 0f), 0.016f,
-                    Mat.Emissive(Color.black, Color.black));
-                rune.SetActive(false);
-                BracerRunes[i] = rune.GetComponent<Renderer>();
-            }
-
-            var open = Quaternion.LookRotation(Vector3.down, n);
-            float[] lengths = { 0.04f, 0.026f, 0.02f };
-            _fingers = new Transform[4][];
-            for (int f = 0; f < 4; f++)
-            {
-                float z = 0.032f - f * 0.021f;
-                _fingers[f] = BuildChain(root, palmCenter + n * 0.004f + new Vector3(0f, -0.045f, z), open, lengths, 0.017f);
-            }
-
-            var thumbOpen = Quaternion.LookRotation((Vector3.forward * 0.8f + Vector3.down * 0.45f + n * 0.3f).normalized, n);
-            _thumb = BuildChain(root, palmCenter + n * 0.012f + new Vector3(0f, -0.005f, 0.045f), thumbOpen, new[] { 0.034f, 0.028f }, 0.019f);
-
-            _aura = Mat.Additive(new Color(1f, 1f, 1f, 0f));
-            Prim.Sphere("Aura", root, palmCenter, 0.2f, _aura);
-        }
-
-        Transform[] BuildChain(Transform root, Vector3 position, Quaternion rotation, float[] lengths, float thickness)
-        {
-            var joints = new Transform[lengths.Length];
-            var parent = root;
-            for (int i = 0; i < lengths.Length; i++)
-            {
-                var joint = Prim.Empty("Joint", parent).transform;
-                if (i == 0)
-                {
-                    joint.localPosition = position;
-                    joint.localRotation = rotation;
-                }
-                else
-                {
-                    joint.localPosition = new Vector3(0f, 0f, lengths[i - 1]);
-                }
-                Prim.Box("Segment", joint, new Vector3(0f, 0f, lengths[i] * 0.5f), new Vector3(thickness, thickness, lengths[i]), _skin);
-                joints[i] = joint;
-                parent = joint;
-            }
-            return joints;
-        }
-
-        Quaternion[] _fingerRest;
-        Quaternion _thumbRest;
-
-        public void SetGlove(GloveStyle style)
-        {
-            switch (style)
-            {
-                case GloveStyle.Leather: Mat.SetColor(_skin, new Color(0.38f, 0.23f, 0.12f)); break;
-                case GloveStyle.Plate: Mat.SetColor(_skin, new Color(0.62f, 0.64f, 0.68f)); break;
-                default: Mat.SetColor(_skin, new Color(0.86f, 0.66f, 0.52f)); break;
-            }
-        }
-
-        /// <summary>Свечение вокруг руки: лечение, аура временных хитов, «Защита от оружия».</summary>
-        public void SetAura(Color color, float alpha)
-        {
-            _auraColor = color;
-            _auraTarget = alpha;
-        }
-
-        public void PulseAura(Color color)
-        {
-            _auraColor = color;
-            _auraAlpha = 0.7f;
-        }
-
-        public void Tick(HandState state, float dt)
-        {
-            State = state;
-            _visual.SetActive(state.Tracked);
-            if (state.Tracked) transform.SetPositionAndRotation(state.Position, state.Rotation);
-
-            var velocity = dt > 0f ? (transform.position - _lastPosition) / dt : Vector3.zero;
-            Velocity = Vector3.Lerp(Velocity, velocity, 0.5f);
-            _lastPosition = transform.position;
-
-            _gripPrev = _grip;
-            _triggerPrev = _trigger;
-            _grip = state.Tracked && (state.Grip > PressThreshold || (_grip && state.Grip > PressThreshold - 0.2f));
-            _trigger = state.Tracked && (state.Trigger > PressThreshold || (_trigger && state.Trigger > PressThreshold - 0.2f));
-
-            AnimateFingers(state);
-
-            _auraAlpha = Mathf.MoveTowards(_auraAlpha, _auraTarget, dt * 1.2f);
-            var color = _auraColor;
-            color.a = _auraAlpha * (0.75f + 0.25f * Mathf.Sin(Time.time * 9f));
-            Mat.SetColor(_aura, color);
-        }
-
-        void AnimateFingers(HandState state)
-        {
-            if (_fingerRest == null)
-            {
-                _fingerRest = new Quaternion[4];
-                for (int f = 0; f < 4; f++) _fingerRest[f] = _fingers[f][0].localRotation;
-                _thumbRest = _thumb[0].localRotation;
-            }
-
-            // Хват — кулак, курок — указательный палец.
-            for (int f = 0; f < 4; f++)
-            {
-                float curl = f == 0 ? Mathf.Max(state.Trigger, state.Grip * 0.25f) : state.Grip;
-                _fingers[f][0].localRotation = _fingerRest[f] * Quaternion.Euler(-70f * curl, 0f, 0f);
-                _fingers[f][1].localRotation = Quaternion.Euler(-85f * curl, 0f, 0f);
-                _fingers[f][2].localRotation = Quaternion.Euler(-60f * curl, 0f, 0f);
-            }
-            float thumbCurl = Mathf.Max(state.Grip, state.Trigger * 0.5f);
-            _thumb[0].localRotation = _thumbRest * Quaternion.Euler(-35f * thumbCurl, 0f, 0f);
-            _thumb[1].localRotation = Quaternion.Euler(-50f * thumbCurl, 0f, 0f);
-        }
-    }
-
     /// <summary>
     /// Игрок в комнате: голова, руки, якоря снаряжения на теле (GDD, раздел 4).
     /// Снаряжение закреплено на теле: кинжалы — на поясе, двуручный меч и щит — за спиной,
@@ -198,11 +12,11 @@ namespace DiceAndDimensions
     /// </summary>
     public sealed class PlayerRig : MonoBehaviour
     {
-        public Hand Left { get; private set; }
-        public Hand Right { get; private set; }
+        [field: SerializeField] public Hand Left { get; private set; }
+        [field: SerializeField] public Hand Right { get; private set; }
         public readonly List<Item> Items = new List<Item>();
 
-        Transform _body, _hipMain, _hipOff, _backMain, _backOff;
+        [SerializeField] Transform _body, _hipMain, _hipOff, _backMain, _backOff;
         float _bodyYaw;
         readonly Item[] _hover = new Item[2];
 
@@ -229,32 +43,30 @@ namespace DiceAndDimensions
         public Vector3 Chest => Head.position + Vector3.down * 0.3f;
         public Vector3 BodyForward => Quaternion.Euler(0f, _bodyYaw, 0f) * Vector3.forward;
 
-        public static PlayerRig Create()
+        Transform[] _holsters;
+        Vector3[] _restPositions;
+
+        public void Initialize()
         {
-            var rig = new GameObject("DD Player Rig").AddComponent<PlayerRig>();
-            rig.Left = Hand.Create(HandSide.Left, rig.transform);
-            rig.Right = Hand.Create(HandSide.Right, rig.transform);
-            rig._body = Prim.Empty("Body", rig.transform).transform;
-            rig._hipMain = Prim.Empty("Hip Main", rig._body).transform;
-            rig._hipOff = Prim.Empty("Hip Off", rig._body).transform;
-            rig._backMain = Prim.Empty("Back Main", rig._body).transform;
-            rig._backOff = Prim.Empty("Back Off", rig._body).transform;
-            rig._bodyYaw = Game.Platform.Head.eulerAngles.y;
-            return rig;
+            Left.Initialize();
+            Right.Initialize();
+            _bodyYaw = Head.eulerAngles.y;
+            _holsters = new[] { _hipMain, _hipOff, _backMain, _backOff };
+            _restPositions = Array.ConvertAll(_holsters, anchor => anchor.localPosition);
+            enabled = true;
         }
 
         void LayoutHolsters()
         {
             float side = GameSettings.RightHanded ? 1f : -1f;
-            float headHeight = Mathf.Max(1f, Head.position.y - Game.FloorY);
-            float hip = -headHeight * 0.45f;
-            _hipMain.localPosition = new Vector3(0.24f * side, hip, 0.06f);
-            _hipOff.localPosition = new Vector3(-0.24f * side, hip, 0.06f);
-            // Оружие на поясе висит рукоятью вверх, за спиной — рукоятью над плечом.
-            _hipMain.localRotation = _hipOff.localRotation = Quaternion.LookRotation(Vector3.down, Vector3.forward);
-            _backMain.localPosition = new Vector3(0.2f * side, -0.12f, -0.2f);
-            _backOff.localPosition = new Vector3(-0.2f * side, -0.12f, -0.2f);
-            _backMain.localRotation = _backOff.localRotation = Quaternion.LookRotation(Vector3.down, Vector3.back);
+            float hipScale = Mathf.Max(1f, Head.position.y - Game.FloorY) / 1.6f;
+            for (int i = 0; i < _holsters.Length; i++)
+            {
+                var point = _restPositions[i];
+                point.x *= side;
+                if (i < 2) point.y *= hipScale;
+                _holsters[i].localPosition = point;
+            }
         }
 
         // ------------------------------------------------------------------ снаряжение
