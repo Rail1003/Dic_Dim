@@ -41,15 +41,23 @@ namespace DiceAndDimensions
             var book = go.AddComponent<GrimoireItem>();
             book.Wizard = wizard;
 
-            // Страница обращена вдоль локальной оси −Z — к глазам игрока.
-            Prim.Box("Cover", go.transform, Vector3.zero, new Vector3(0.19f, 0.25f, 0.03f), Mat.Opaque(new Color(0.3f, 0.07f, 0.07f)));
-            Prim.Quad("Page", go.transform, new Vector3(0f, 0.012f, -0.0165f), new Vector2(0.17f, 0.2f), Mat.Opaque(new Color(0.93f, 0.88f, 0.75f)));
+            // Игровой текст занимает правую страницу. Рисунок рун на левой остаётся видимым.
+            var model = GameAssets.Instance?.Equipment?.Grimoire;
+            float pageX = model != null ? 0.078f : 0f;
+            float textWidth = model != null ? 0.132f : 0.16f;
+            float pageDepth = model != null ? -0.018f : -0.0165f;
+            float gemOffset = model != null ? -0.078f : 0f;
+            if (model != null) Instantiate(model, go.transform, false);
+            else Prim.Box("Cover", go.transform, Vector3.zero, new Vector3(0.19f, 0.25f, 0.03f), Mat.Opaque(new Color(0.3f, 0.07f, 0.07f)));
 
-            book._title = Prim.Text("Title", go.transform, new Vector3(0f, 0.085f, -0.018f), "", 0.16f, new Color(0.25f, 0.05f, 0.05f));
-            book._title.rectTransform.sizeDelta = new Vector2(0.16f, 0.04f);
+            Prim.Quad("Spell Page", go.transform, new Vector3(pageX, 0.012f, pageDepth),
+                new Vector2(textWidth + 0.01f, 0.2f), Mat.Opaque(new Color(0.93f, 0.88f, 0.75f)));
+
+            book._title = Prim.Text("Title", go.transform, new Vector3(pageX, 0.085f, pageDepth - 0.0015f), "", 0.16f, new Color(0.25f, 0.05f, 0.05f));
+            book._title.rectTransform.sizeDelta = new Vector2(textWidth, 0.04f);
             book._title.fontStyle = FontStyles.Bold;
-            book._body = Prim.Text("Body", go.transform, new Vector3(0f, 0.005f, -0.018f), "", 0.085f, new Color(0.15f, 0.12f, 0.1f));
-            book._body.rectTransform.sizeDelta = new Vector2(0.16f, 0.12f);
+            book._body = Prim.Text("Body", go.transform, new Vector3(pageX, 0.005f, pageDepth - 0.0015f), "", 0.085f, new Color(0.15f, 0.12f, 0.1f));
+            book._body.rectTransform.sizeDelta = new Vector2(textWidth, 0.12f);
             book._body.alignment = TextAlignmentOptions.Top;
 
             for (int circle = 0; circle < SpellSlots.MaxCircle; circle++)
@@ -58,7 +66,8 @@ namespace DiceAndDimensions
                 for (int i = 0; i < 4; i++)
                 {
                     var material = Mat.Emissive(Color.black, Color.black);
-                    Prim.Sphere("Gem", go.transform, new Vector3(-0.066f + circle * 0.033f, -0.115f + i * 0.013f, -0.017f), 0.011f, material);
+                    Prim.Sphere("Gem", go.transform, new Vector3(gemOffset - 0.066f + circle * 0.033f,
+                        -0.115f + i * 0.013f, pageDepth - 0.001f), 0.011f, material);
                     book._gems[circle][i] = material;
                 }
             }

@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace DiceAndDimensions
 {
-    public enum GloveStyle { Bare, Leather, Plate }
+    public enum GloveStyle { Bare, Leather, Plate, Mail }
 
     /// <summary>
     /// Рука игрока (GDD, разделы 2 и 4): контроллер не отображается, вместо него — модель руки,
@@ -37,6 +37,7 @@ namespace DiceAndDimensions
         float _auraAlpha, _auraTarget;
         Color _auraColor = Color.white;
         [SerializeField] GameObject _visual;
+        [SerializeField] HandArmorVisual armorVisual;
 
         public bool Tracked => State.Tracked;
         public Vector3 Position => transform.position;
@@ -56,10 +57,24 @@ namespace DiceAndDimensions
         public void Initialize()
         {
             var source = palm.sharedMaterial;
-            _skin = new Material(source);
-            _bareColor = source.color;
-            foreach (var renderer in _visual.GetComponentsInChildren<Renderer>(true))
-                if (renderer.sharedMaterial == source) renderer.sharedMaterial = _skin;
+            var fallbackRenderers = _visual.GetComponentsInChildren<Renderer>(true);
+            if (armorVisual == null)
+            {
+                _skin = new Material(source);
+                _bareColor = source.color;
+                foreach (var renderer in fallbackRenderers)
+                    if (renderer.sharedMaterial == source)
+                    {
+                        renderer.enabled = true;
+                        renderer.sharedMaterial = _skin;
+                    }
+            }
+            else
+            {
+                foreach (var renderer in fallbackRenderers)
+                    if (renderer.sharedMaterial == source) renderer.enabled = false;
+                armorVisual.SetStyle(GloveStyle.Bare);
+            }
             _aura = aura.material;
         }
 
@@ -75,8 +90,15 @@ namespace DiceAndDimensions
 
         public void SetGlove(GloveStyle style)
         {
+            if (armorVisual != null)
+            {
+                armorVisual.SetStyle(style);
+                return;
+            }
+
             switch (style)
             {
+                case GloveStyle.Mail: Mat.SetColor(_skin, new Color(0.42f, 0.44f, 0.45f)); break;
                 case GloveStyle.Leather: Mat.SetColor(_skin, new Color(0.38f, 0.23f, 0.12f)); break;
                 case GloveStyle.Plate: Mat.SetColor(_skin, new Color(0.62f, 0.64f, 0.68f)); break;
                 default: Mat.SetColor(_skin, _bareColor); break;
@@ -111,7 +133,8 @@ namespace DiceAndDimensions
             _grip = state.Tracked && (state.Grip > PressThreshold || (_grip && state.Grip > PressThreshold - 0.2f));
             _trigger = state.Tracked && (state.Trigger > PressThreshold || (_trigger && state.Trigger > PressThreshold - 0.2f));
 
-            AnimateFingers(state);
+            if (armorVisual != null) armorVisual.Bend(state.Grip, state.Trigger);
+            else AnimateFingers(state);
 
             _auraAlpha = Mathf.MoveTowards(_auraAlpha, _auraTarget, dt * 1.2f);
             var color = _auraColor;

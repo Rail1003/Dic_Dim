@@ -1,0 +1,5 @@
+LICENSE - Armory & Weapons
+
+These models are shared under Creative Commons Attribution 4.0 (CC BY 4.0), the licence of the originals.
+You may use them in free and commercial games and change them. You must credit the original authors
+(CREDITS.txt lists the exact line for each model), for example in your game's credits screen.

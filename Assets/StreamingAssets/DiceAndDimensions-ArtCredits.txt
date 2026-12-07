@@ -1,0 +1,31 @@
+Dice & Dimensions — third-party art credits
+
+Dark Fantasy Characters and Armory & Weapons
+Pack adaptation by DestroyerKoval — https://destroyerkoval.itch.io/dark-fantasy-characters-free
+License: CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/
+Pack changes: retro textures, normalized scale and origin, and conversion to FBX.
+Game changes: material setup, alignment, animation slicing and procedural poses, equipment mounts, and hidden modern prop on the cultist.
+
+Characters:
+"Skeleton Character PSX" by vinrax (@vinrax), https://sketchfab.com/3d-models/ece576bbed4b4364911c7596d828a558  (CC BY 4.0)
+"Zombie" by DJMaesen (@bumstrum), https://sketchfab.com/3d-models/25c230a1e2f2462fa3de298fc8bca30a  (CC BY 4.0)
+"Ghoul" by DJMaesen (@bumstrum), https://sketchfab.com/3d-models/f37f43b23fd541df8a2926571acfce70  (CC BY 4.0)
+"cultist" by DJMaesen (@bumstrum), https://sketchfab.com/3d-models/60f6f26ac2054b09a0b4757fbc771d18  (CC BY 4.0)
+"Skeleton Lord" by DJMaesen (@bumstrum), https://sketchfab.com/3d-models/a3f7b44275cf4c489ad62c535268ac16  (CC BY 4.0)
+"Cultist berserker" by Emotenshi (@emotenshi), https://sketchfab.com/3d-models/9a68e549f3cd4c87ac5f345e5169af43  (CC BY 4.0)
+"Troll" by DJMaesen (@bumstrum), https://sketchfab.com/3d-models/8621813ed6c24f569f109ca1ac7ba609  (CC BY 4.0)
+"Overlord" by DJMaesen (@bumstrum), https://sketchfab.com/3d-models/4e61da8bb7f3440db3df42ee26c4b797  (CC BY 4.0)
+
+Equipment:
+Medieval Melee Weapons by Lagst, https://sketchfab.com/3d-models/db243eb9ff764abea04fe70a053d3586 (CC BY 4.0)
+Rusty Bandit Weapon Kit - Single Texture by Jack Bronswijk, https://sketchfab.com/3d-models/a0c1d59396094833b59f9bf12a16064b (CC BY 4.0)
+Shield by ArtLeaving, https://sketchfab.com/3d-models/323dfe4dbb764c439bcc6b0469f812eb (CC BY 4.0)
+Stylized Necromancer Staff by RoyArcane, https://sketchfab.com/3d-models/a461e28a3c3745b9b9908aff5fef0753 (CC BY 4.0)
+
+Open Spellbook v1 by tevy — https://tevy.dev/models/open-spellbook
+License: CC0 1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+Converted to FBX. Textures decoded to PNG.
+
+WRAD ARMS by wriks — https://github.com/wwwriks/wrad-arms
+License: CC0 1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+Adapted to the tracked hand rig with new glove and armour details.

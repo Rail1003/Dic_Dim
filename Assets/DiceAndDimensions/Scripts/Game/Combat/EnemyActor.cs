@@ -9,7 +9,7 @@ namespace DiceAndDimensions
     /// <summary>
     /// Противник в комнате. Числа живут в <see cref="Rules.Monster"/>; здесь — только то, что игрок
     /// видит: появление, движение, замах, раны, гибель (GDD, разделы 3, 5 и 6).
-    /// Внешность собрана из примитивов; настоящую модель можно назначить в GameAssets.EnemyModels.
+    /// Внешность задаётся в GameAssets.EnemyModels; для неполных анимаций модель дополнительно двигает кости.
     /// </summary>
     public sealed class EnemyActor : MonoBehaviour
     {
@@ -31,6 +31,12 @@ namespace DiceAndDimensions
 
         Transform _model, _armRight, _armLeft, _legLeft, _legRight, _torso;
         Animator _animator;
+        EnemyVisualRig _visualRig;
+        bool _hasWalkClip, _rising;
+        readonly List<Renderer> _modelRenderers = new List<Renderer>();
+        MaterialPropertyBlock _tintBlock;
+        static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+        static readonly int ColorId = Shader.PropertyToID("_Color");
         GameAssets.EnemyModel _asset;
         readonly List<Material> _bodyMaterials = new List<Material>();
         readonly List<Color> _bodyColors = new List<Color>();
@@ -72,15 +78,15 @@ namespace DiceAndDimensions
 
             _model = Prim.Empty("Model", transform).transform;
 
+            _asset = GameAssets.Instance != null ? GameAssets.Instance.FindModel(Def.Id) : null;
+            if (_asset != null) BuildFromAsset();
+            else BuildProcedural(bulk, body, limbs, robe);
+
             var collider = gameObject.AddComponent<CapsuleCollider>();
             collider.isTrigger = true;
             collider.height = Height;
             collider.radius = 0.2f + 0.08f * bulk;
             collider.center = new Vector3(0f, Height * 0.5f, 0f);
-
-            _asset = GameAssets.Instance != null ? GameAssets.Instance.FindModel(Def.Id) : null;
-            if (_asset != null) BuildFromAsset();
-            else BuildProcedural(bulk, body, limbs, robe);
 
             // Тень-пятно под ногами помогает «поставить» врага на настоящий пол.
             var shadow = Prim.Quad("Shadow", transform, new Vector3(0f, 0.01f, 0f), Vector2.one * (0.7f * bulk + 0.3f), Mat.Transparent(new Color(0f, 0f, 0f, 0.45f)));
@@ -105,19 +111,33 @@ namespace DiceAndDimensions
             instance.transform.localPosition = Vector3.zero;
             instance.transform.localRotation = Quaternion.identity;
 
+            _visualRig = instance.GetComponent<EnemyVisualRig>();
             var renderers = instance.GetComponentsInChildren<Renderer>();
-            if (renderers.Length > 0)
+            if (_visualRig != null)
+            {
+                if (_visualRig.AuthoringHeight > 0.01f)
+                    instance.transform.localScale *= Height / _visualRig.AuthoringHeight;
+                _modelRenderers.AddRange(renderers);
+                _tintBlock = new MaterialPropertyBlock();
+            }
+            else if (renderers.Length > 0)
             {
                 var bounds = renderers[0].bounds;
-                foreach (var r in renderers) bounds.Encapsulate(r.bounds);
+                foreach (var renderer in renderers) bounds.Encapsulate(renderer.bounds);
                 if (bounds.size.y > 0.01f) instance.transform.localScale *= Height / bounds.size.y;
             }
 
-            _animator = instance.GetComponentInChildren<Animator>();
-            if (_animator == null) _animator = instance.AddComponent<Animator>();
-            if (_asset.Controller != null) _animator.runtimeAnimatorController = _asset.Controller;
-            foreach (var behaviour in instance.GetComponentsInChildren<MonoBehaviour>()) behaviour.enabled = false;
-            _eyes = Mat.Emissive(Color.black, _eyeColor);
+            _animator = _visualRig != null ? _visualRig.Animator : instance.GetComponentInChildren<Animator>();
+            if (_animator == null && _asset.Controller != null) _animator = instance.AddComponent<Animator>();
+            if (_animator != null)
+            {
+                if (_asset.Controller != null) _animator.runtimeAnimatorController = _asset.Controller;
+                _animator.applyRootMotion = false;
+                _animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                _hasWalkClip = HasState(_asset.WalkState);
+            }
+            foreach (var behaviour in instance.GetComponentsInChildren<MonoBehaviour>())
+                if (behaviour != _visualRig) behaviour.enabled = false;
         }
 
         void BuildProcedural(float bulk, Color bodyColor, Color limbColor, bool robe)
@@ -236,7 +256,7 @@ namespace DiceAndDimensions
 
             transform.SetPositionAndRotation(from, look);
             _model.gameObject.SetActive(true);
-            PlayState(_asset != null ? _asset.WalkState : null);
+            _hasWalkClip = PlayState(_asset?.WalkState);
 
             bool rising = point.Kind == SpawnKind.Floor || point.Kind == SpawnKind.Corner || point.Kind == SpawnKind.Furniture;
             const float duration = 1.1f;
@@ -268,7 +288,7 @@ namespace DiceAndDimensions
             destination.y = Game.FloorY;
             var corners = RoomNavigation.Path(transform.position, destination);
             _moving = true;
-            PlayState(_asset != null ? _asset.WalkState : null);
+            _hasWalkClip = PlayState(_asset?.WalkState);
             if (_wounded) speed *= 0.7f;
 
             for (int i = 1; i < corners.Length && budget > 0.01f && !_dying; i++)
@@ -326,6 +346,8 @@ namespace DiceAndDimensions
             }
             _windup = 0f;
             _strike = 1f;
+            if (!_dying && HasState(_asset?.AttackState))
+                StartCoroutine(ReturnToIdleAfterAttack(seconds));
         }
 
         /// <summary>Сотворение заклинания: в это время его можно прервать «Контрзаклинанием».</summary>
@@ -367,10 +389,24 @@ namespace DiceAndDimensions
 
         // ------------------------------------------------------------------ реакции на события
 
-        void PlayState(string state)
+        bool HasState(string state)
         {
-            if (_animator != null && !string.IsNullOrEmpty(state) && _animator.runtimeAnimatorController != null)
-                _animator.CrossFade(state, 0.15f);
+            return _animator != null && _animator.runtimeAnimatorController != null && !string.IsNullOrEmpty(state) &&
+                   (_animator.HasState(0, Animator.StringToHash(state)) ||
+                    _animator.HasState(0, Animator.StringToHash(_animator.GetLayerName(0) + "." + state)));
+        }
+
+        bool PlayState(string state)
+        {
+            if (!HasState(state) || !_animator.isActiveAndEnabled) return false;
+            _animator.CrossFade(state, 0.15f);
+            return true;
+        }
+
+        IEnumerator ReturnToIdleAfterAttack(float seconds)
+        {
+            yield return new WaitForSeconds(Mathf.Min(0.35f, seconds));
+            if (!_dying && !_moving && !IsCasting && _windup <= 0f) PlayState(_asset?.IdleState);
         }
 
         /// <summary>Враг вздрагивает и отшатывается.</summary>
@@ -423,13 +459,15 @@ namespace DiceAndDimensions
 
         IEnumerator RiseRoutine()
         {
+            _rising = true;
             for (float t = 0f; t < 0.9f && !_dying; t += Time.deltaTime)
             {
                 float n = t / 0.9f;
                 _model.localRotation = Quaternion.Euler(-80f * Mathf.Sin(n * Mathf.PI), 0f, 0f);
                 yield return null;
             }
-            _model.localRotation = Quaternion.identity;
+            if (!_dying) _model.localRotation = Quaternion.identity;
+            _rising = false;
         }
 
         void Darken(float factor)
@@ -439,6 +477,31 @@ namespace DiceAndDimensions
                 var color = _bodyColors[i] * factor;
                 color.a = 1f;
                 Mat.SetColor(_bodyMaterials[i], color);
+            }
+            TintImported(factor, null);
+        }
+
+        void TintImported(float factor, Color? tint)
+        {
+            foreach (var renderer in _modelRenderers)
+            {
+                var materials = renderer.sharedMaterials;
+                for (int i = 0; i < materials.Length; i++)
+                {
+                    var material = materials[i];
+                    if (material == null) continue;
+                    bool hasBaseColor = material.HasProperty(BaseColorId);
+                    bool hasColor = material.HasProperty(ColorId);
+                    if (!hasBaseColor && !hasColor) continue;
+                    int colorId = hasBaseColor ? BaseColorId : ColorId;
+                    var original = material.GetColor(colorId);
+                    var color = tint.HasValue ? Color.Lerp(original, tint.Value, 0.6f) : original * factor;
+                    color.a = original.a;
+                    _tintBlock.Clear();
+                    renderer.GetPropertyBlock(_tintBlock, i);
+                    _tintBlock.SetColor(colorId, color);
+                    renderer.SetPropertyBlock(_tintBlock, i);
+                }
             }
         }
 
@@ -453,6 +516,7 @@ namespace DiceAndDimensions
         IEnumerator TintRoutine(Color tint, float seconds)
         {
             for (int i = 0; i < _bodyMaterials.Count; i++) Mat.SetColor(_bodyMaterials[i], Color.Lerp(_bodyColors[i], tint, 0.6f));
+            TintImported(1f, tint);
             yield return new WaitForSeconds(seconds);
             if (!_dying) Darken(_nearDeath ? 0.5f : _wounded ? 0.75f : 1f);
         }
@@ -466,21 +530,28 @@ namespace DiceAndDimensions
             _stoneGrip.SetActive(false);
             _mark.SetActive(false);
             Sfx.At("death", Center);
-            PlayState(_asset != null ? _asset.DeathState : null);
-            StartCoroutine(DieRoutine());
+            bool deathClip = PlayState(_asset?.DeathState);
+            StartCoroutine(DieRoutine(deathClip));
         }
 
-        IEnumerator DieRoutine()
+        IEnumerator DieRoutine(bool deathClip)
         {
             Vfx.Sparks(Center, new Color(0.3f, 0.3f, 0.3f, 1f), 14, 1.8f, 0.05f);
             var shadow = Prim.Quad("Death Shadow", null, transform.position + Vector3.up * 0.012f, Vector2.one * 0.9f, Mat.Transparent(new Color(0f, 0f, 0f, 0.9f)));
             shadow.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
             float duration = _asset != null ? 2.2f : 1.1f;
+            var rotation = _model.localRotation;
+            if (_visualRig != null && !deathClip && _animator != null) _animator.enabled = false;
             for (float t = 0f; t < duration; t += Time.deltaTime)
             {
                 float n = t / duration;
                 if (_asset == null) _model.localScale = new Vector3(1f + n * 0.2f, 1f - n * 0.95f, 1f + n * 0.2f);
-                else if (n > 0.6f) _model.localPosition = Vector3.down * Height * (n - 0.6f) * 2f;
+                else
+                {
+                    if (_visualRig != null && !deathClip)
+                        _model.localRotation = rotation * Quaternion.Euler(0f, 0f, Mathf.SmoothStep(0f, 80f, n * 2f));
+                    if (n > 0.6f) _model.localPosition = Vector3.down * Height * (n - 0.6f) * 2f;
+                }
                 yield return null;
             }
             Destroy(shadow);
@@ -492,6 +563,7 @@ namespace DiceAndDimensions
         void Update()
         {
             if (_dying || Monster == null) return;
+            if (_visualRig != null) _visualRig.ClearPose();
             float dt = Time.deltaTime;
             _flinch = Mathf.MoveTowards(_flinch, 0f, dt * 3.5f);
             _strike = Mathf.MoveTowards(_strike, 0f, dt * 4f);
@@ -500,15 +572,18 @@ namespace DiceAndDimensions
             _sway += dt;
 
             if (_eyes != null) Mat.SetEmission(_eyes, _eyeColor * (2f * _eyeGlow));
-            if (_asset != null || !Emerged && !_moving) return;
+            if ((!Emerged && !_moving) || _rising || (_asset != null && _visualRig == null)) return;
 
             // Корпус: покачивание, отшатывание от удара, шаткость при смерти.
             float limp = _wounded && _moving ? Mathf.Abs(Mathf.Sin(_walk * 0.5f)) * 0.06f : 0f;
             float bob = _moving ? Mathf.Abs(Mathf.Sin(_walk)) * 0.03f : Mathf.Sin(_sway * 1.5f) * 0.008f;
             float stagger = _nearDeath ? Mathf.Sin(_sway * 2.3f) * 9f : 0f;
             if (!_moving || Emerged)
-                _model.localPosition = new Vector3(_dodge * 0.12f, bob - limp, -_flinch * 0.14f);
-            _model.localRotation = Quaternion.Euler(-_flinch * 14f + (_wounded ? 7f : 0f), 0f, stagger + (_wounded ? 6f : 0f) + _dodge * 12f);
+                _model.localPosition = new Vector3(_dodge * 0.12f, (_hasWalkClip && _moving ? 0f : bob) - limp,
+                    -_flinch * 0.14f + _strike * 0.13f - _windup * 0.05f);
+            _model.localRotation = Quaternion.Euler(-_flinch * 14f + (_wounded ? 7f : 0f) - _windup * 10f + _strike * 15f,
+                0f, stagger + (_wounded ? 6f : 0f) + _dodge * 12f);
+            if (_visualRig != null) return;
 
             if (_legLeft != null)
             {
@@ -522,6 +597,15 @@ namespace DiceAndDimensions
             float raised = -155f * _windup + 45f * _strike - 120f * _castPose - 70f * _dodge;
             _armRight.localRotation = Quaternion.Euler(raised - arm, 0f, 0f);
             _armLeft.localRotation = Quaternion.Euler(arm - 120f * _castPose + (_wounded && !_moving ? 35f : 0f), 0f, _wounded ? -18f : 0f);
+        }
+
+        void LateUpdate()
+        {
+            if (_visualRig == null || _dying || (!Emerged && !_moving)) return;
+            bool animated = _animator != null && _animator.isActiveAndEnabled &&
+                            _animator.runtimeAnimatorController != null;
+            float step = _moving && !_hasWalkClip ? Mathf.Sin(_walk) : 0f;
+            _visualRig.SetPose(animated, step, _windup, _strike, _castPose, _dodge);
         }
     }
 

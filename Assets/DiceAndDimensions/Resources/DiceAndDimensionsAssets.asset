@@ -17,12 +17,74 @@ MonoBehaviour:
   Transparent: {fileID: 2100000, guid: 7a07e64268822f94a99233a9e6b5dce8, type: 2}
   Additive: {fileID: 2100000, guid: d3818c7f3d995a14f9febc21e416705c, type: 2}
   EnemyModels:
+  - Monster: 0
+    Prefab: {fileID: 5478911713503867145, guid: ddfd8eec74b92814b9181ef4bb49d132, type: 3}
+    Controller: {fileID: 0}
+    Height: 1.7
+    IdleState: 
+    WalkState: 
+    AttackState: 
+    DeathState: 
+  - Monster: 1
+    Prefab: {fileID: 2996311872757104852, guid: 57b2e40b993f55741a66ed6cd8b757a2, type: 3}
+    Controller: {fileID: 9100000, guid: 246e9210f233ada429ab44b0c56da716, type: 2}
+    Height: 1.7
+    IdleState: Idle
+    WalkState: Walk
+    AttackState: 
+    DeathState: 
+  - Monster: 2
+    Prefab: {fileID: 5107142182385030838, guid: 2de9533423fb60b4ea743cff804e4fca, type: 3}
+    Controller: {fileID: 9100000, guid: ff35476d4ca26284c9fc79ffbd8a3763, type: 2}
+    Height: 1.5
+    IdleState: Idle
+    WalkState: Walk
+    AttackState: 
+    DeathState: 
+  - Monster: 3
+    Prefab: {fileID: 4108600824739279989, guid: dc02ba03ba3e810408ae135be2387e34, type: 3}
+    Controller: {fileID: 9100000, guid: de4a8872d1352d8408e1a1e76a3db87b, type: 2}
+    Height: 1.7
+    IdleState: Idle
+    WalkState: Walk
+    AttackState: 
+    DeathState: 
+  - Monster: 4
+    Prefab: {fileID: 6988162648818693174, guid: 3a748ab0c1769374192322bc363f8cfd, type: 3}
+    Controller: {fileID: 9100000, guid: f443902cb22c1bd44a7342c47cba21c8, type: 2}
+    Height: 1.85
+    IdleState: Idle
+    WalkState: Walk
+    AttackState: 
+    DeathState: 
+  - Monster: 5
+    Prefab: {fileID: 1784959757878719611, guid: 9b7ae0781ed935e4c8599a88330796c7, type: 3}
+    Controller: {fileID: 0}
+    Height: 1.75
+    IdleState: 
+    WalkState: 
+    AttackState: 
+    DeathState: 
   - Monster: 6
-    Prefab: {fileID: 919132149155446097, guid: a2d5666702ecaf84493de461676783ac, type: 3}
-    Controller: {fileID: 9100000, guid: 6fb357a6e09c918458bfd486fd0ff66d, type: 2}
+    Prefab: {fileID: 5123756959812594307, guid: 9d2d5ecb314a30849bd21ceb799132f3, type: 3}
+    Controller: {fileID: 9100000, guid: 140f7ebb7019ff143b0d8b4ee3f206df, type: 2}
     Height: 2.4
-    IdleState: Idle_Fight
-    WalkState: Walking
-    AttackState: Attack
-    DeathState: Dying
+    IdleState: Idle
+    WalkState: 
+    AttackState: 
+    DeathState: 
+  - Monster: 7
+    Prefab: {fileID: 411228840929917099, guid: 0ae0c0b938a02724cb46b6c9c0baa297, type: 3}
+    Controller: {fileID: 9100000, guid: 2b986664cd1d39940a6c3f70dfff7dce, type: 2}
+    Height: 2.1
+    IdleState: Idle
+    WalkState: Walk
+    AttackState: 
+    DeathState: 
+  Equipment:
+    Dagger: {fileID: 1343674414975005793, guid: 3cfc317b1505bb841b98a8ed0e04b427, type: 3}
+    Longsword: {fileID: 920276717551433545, guid: 7cc30939e587f2f46bad86c005dccc2a, type: 3}
+    Greatsword: {fileID: 2706285385402027940, guid: 22376dd2a195ce244a1fdb7e00a9110b, type: 3}
+    Shield: {fileID: 4657797139934096894, guid: cc2ad062eba8e9a44b8a46f04d019833, type: 3}
+    Grimoire: {fileID: 5684494764088467786, guid: d4433f5622839ce4ca7afb41b3a1985c, type: 3}
   Sounds: []

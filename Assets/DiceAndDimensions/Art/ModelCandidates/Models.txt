@@ -1,0 +1,41 @@
+Dice & Dimensions — модели для примерки в Unity
+
+Подготовленные FBX лежат в папках Enemies, Equipment и Hands.
+Треугольники подсчитаны после повторного импорта FBX в Blender.
+
+Enemies
+Skeleton_Minion.fbx — Обычный скелет (5368 треугольников, 10 клипов).
+Skeleton_Warrior.fbx — Скелет-воин или умертвие (6014 → 4643 треугольников, 10 клипов).
+Skeleton_Rogue.fbx — Подвижная нежить (5358 треугольников, 10 клипов).
+Skeleton_Mage.fbx — Основа для лича Мордрейна (4668 треугольников, 10 клипов).
+Rogue_Hooded.fbx — Культист (6115 → 4761 треугольников, 9 клипов).
+Knight.fbx — Бронированное умертвие (7032 → 5376 треугольников, 9 клипов).
+Mage.fbx — Фанатик (5763 треугольников, 9 клипов).
+Barbarian.fbx — Основа для огра-зомби (6623 → 5065 треугольников, 9 клипов).
+
+Equipment
+dagger.fbx — Кинжал (172 треугольников).
+sword_1handed.fbx — Длинный меч (300 треугольников).
+sword_2handed.fbx — Двуручный меч (412 треугольников).
+shield_round.fbx — Круглый щит (284 треугольников).
+shield_square.fbx — Прямоугольный щит (262 треугольников).
+spellbook_open.fbx — Открытый гримуар (292 треугольников).
+
+Hands
+arms.fbx — Пара рук WRAD ARMS с ригом и двумя текстурами (1196 треугольников в исходном FBX).
+
+Подключение
+Модели в папке предназначены для примерки. В боевой сцене пока используются текущие модели.
+У KayKit текстуры встроены в FBX. В Unity их можно извлечь через Materials → Extract Textures.
+Для врагов нужен Animator Controller со связями между игровыми состояниями и импортированными клипами.
+Для рук нужны привязка к левому и правому контроллерам, настройка позы хвата и материал из одной из двух текстур.
+
+Источники и лицензии
+KayKit Skeletons 1.0, Kay Lousberg, CC0 1.0 — https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Skeletons-1.0
+KayKit Adventurers 1.0, Kay Lousberg, CC0 1.0 — https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0
+WRAD ARMS, wriks, CC0 1.0 — https://github.com/wwwriks/wrad-arms
+Тексты лицензий лежат в Licenses.
+
+Дополнительные модели
+Dark Fantasy Characters содержит готовых гуля и зомби. Стиль PSX, лицензия CC BY 4.0 с указанием авторов. Этот набор в папку не включён.
+https://destroyerkoval.itch.io/dark-fantasy-characters-free

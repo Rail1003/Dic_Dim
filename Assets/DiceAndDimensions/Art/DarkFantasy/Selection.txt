@@ -1,0 +1,52 @@
+Dice & Dimensions — подборка Dark Fantasy
+
+Источник
+https://destroyerkoval.itch.io/dark-fantasy-characters-free
+FBX скопированы из Dark Fantasy Characters и дополнения Armory & Weapons без изменений.
+Оригинальные лицензии и атрибуция сохранены в четырёх файлах CREDITS и LICENSE в этой папке.
+
+Враги
+Skeleton — Скелет — Enemies/skeleton_psx.fbx — 1596 треуг. — анимаций в комплекте нет
+Zombie — Зомби — Enemies/zombie.fbx — 7568 треуг. — idlewalk
+Ghoul — Гуль — Enemies/ghoul.fbx — 7012 треуг. — allanimations
+Cultist — Культист — Enemies/cultist.fbx — 10984 треуг. — allanims
+Wight — Умертвие — Enemies/skeleton_lord.fbx — 8665 треуг. — tposeidlewalk
+CultFanatic — Фанатик культа — Enemies/cultist_berserker.fbx — 510 треуг. — анимаций в комплекте нет
+OgreZombie — Огр-зомби — Enemies/troll.fbx — 3198 треуг. — CINEMA_4D_Main
+Mordrein — Архилич Мордрейн — Enemies/overlord.fbx — 9996 треуг. — allanimations
+
+Оружие и щит
+Кинжал — Equipment/iron_dagger.fbx — 458 треуг. — Лёгкое снаряжение
+Длинный меч — Equipment/iron_longsword.fbx — 586 треуг. — Воин и вооружённые враги
+Двуручный меч — Equipment/bandit_greatsword.fbx — 758 треуг. — Двуручный набор воина
+Круглый щит — Equipment/shield_round_plain.fbx — 796 треуг. — Наборы воина со щитом
+Дубина — Equipment/bandit_mace.fbx — 608 треуг. — Для огра-зомби при привязке оружия
+Посох некроманта — Equipment/staff_necromancer.fbx — 2500 треуг. — Для Мордрейна при привязке оружия
+
+Статус в Unity
+Геометрия FBX сверена с GLB в Blender. FBX уже лежат в Assets для импорта в Unity.
+Новые модели назначены в DiceAndDimensionsAssets. Редактируемые префабы лежат в GamePrefabs/Enemies и GamePrefabs/Equipment. Игра берёт их оттуда при появлении врагов и выдаче снаряжения.
+Для исходных анимированных моделей размечены подходящие отрезки покоя и ходьбы. При отсутствии клипа позу и ходьбу задаёт игровой риг. Замахи и падения синхронизированы с игровыми событиями.
+
+Перчатки — варианты в игре и дополнительный поиск
+Руки используют адаптированный риг WRAD ARMS. Кожа, кольчуга и латы выполнены как варианты на том же риге. Объекты кистей находятся в GameLayout → DD Player Rig.
+Ниже — дополнительные источники для примерки.
+Лёгкая броня — Medieval Glove Stylised, gilles.schaeck, около 1 800 треугольников, CC BY. Наличие рига не заявлено.
+https://sketchfab.com/3d-models/mediaval-glove-stylised-ed58c7cf06f54647ae9080d9f092b5a4
+Средняя броня — кожа поверх кольчужной манжеты. Basic Medieval Gauntlet, StuArtsandStuff, CC BY, отдельные детали кожи и металла.
+https://sketchfab.com/3d-models/basic-medieval-gauntlet-86ef6ad064884b6680475fd7c37c9f30
+Материал кольчуги — ambientCG Chainmail 002, CC0.
+https://ambientcg.com/view?id=Chainmail002
+Тяжёлая броня — Gauntlet, Grab3D, CC0, статическая правая латная перчатка.
+https://grab3d.com/models/weapons/gauntlet/
+Риг для примерки — Free medieval lowpoly rigged hand, KapetS, CC BY.
+https://sketchfab.com/3d-models/free-medieval-lowpoly-rigged-hand-d84e648dd6c64bc19ca833df2dcc5bd3
+
+Гримуар волшебника
+Open Spellbook v1 (LOD0), tevy — Equipment/OpenSpellbook/OpenSpellbook.fbx — 3060 треуг.
+Источник https://tevy.dev/models/open-spellbook
+Лицензия CC0 1.0 https://creativecommons.org/publicdomain/zero/1.0/
+Геометрия не упрощалась. Исходные текстуры KTX2 декодированы в PNG в исходном разрешении.
+Обложка отдельным объектом cover. Готовых клипов в исходном GLB нет.
+Карта ORM содержит окклюзию в R, шероховатость в G и металличность в B.
+В игре используется эта модель. Текст заклинания, перелистывание и индикаторы ячеек добавляются игровым кодом.

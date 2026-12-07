@@ -91,7 +91,8 @@ namespace DiceAndDimensions
 
             if (character is Fighter fighter)
             {
-                var glove = fighter.Loadout == FighterLoadout.Light ? GloveStyle.Leather : GloveStyle.Plate;
+                var glove = fighter.Loadout == FighterLoadout.Light ? GloveStyle.Leather :
+                    fighter.Loadout == FighterLoadout.Heavy ? GloveStyle.Plate : GloveStyle.Mail;
                 Left.SetGlove(glove);
                 Right.SetGlove(glove);
                 SetRunesVisible(true);
@@ -357,25 +358,33 @@ namespace DiceAndDimensions
             var weapon = go.AddComponent<WeaponItem>();
             weapon.Def = def;
 
-            float length, width;
+            float length = EquipmentModels.WeaponReach(def.Id);
+            float width;
             switch (def.Id)
             {
-                case WeaponId.Dagger: length = 0.26f; width = 0.03f; weapon.MinSwingSpeed = 1.4f; break;
-                case WeaponId.Longsword: length = 0.85f; width = 0.045f; weapon.MinSwingSpeed = 2.2f; break;
-                default: length = 1.2f; width = 0.06f; weapon.MinSwingSpeed = 3f; break;
+                case WeaponId.Dagger: width = 0.03f; weapon.MinSwingSpeed = 1.4f; break;
+                case WeaponId.Longsword: width = 0.045f; weapon.MinSwingSpeed = 2.2f; break;
+                default: width = 0.06f; weapon.MinSwingSpeed = 3f; break;
             }
             weapon.BladeLength = length;
 
-            var steel = Mat.Opaque(new Color(0.75f, 0.78f, 0.82f));
-            var leather = Mat.Opaque(new Color(0.25f, 0.15f, 0.08f));
-            float handle = def.TwoHanded ? 0.3f : 0.13f;
-            Prim.Box("Handle", go.transform, new Vector3(0f, 0f, def.TwoHanded ? -0.06f : 0f), new Vector3(0.028f, 0.028f, handle), leather);
-            Prim.Box("Guard", go.transform, new Vector3(0f, 0f, 0.075f), new Vector3(width * 3.2f, 0.02f, 0.02f), steel);
-            Prim.Box("Blade", go.transform, new Vector3(0f, 0f, 0.085f + (length - 0.085f) * 0.5f), new Vector3(width, 0.008f, length - 0.085f), steel);
+            var model = GameAssets.Instance?.Equipment?.Weapon(def.Id);
+            if (model != null) Instantiate(model, go.transform, false);
+            else BuildPlaceholder(go.transform, def.TwoHanded, length, width);
 
             weapon._echo = Prim.Line("Echo", go.transform, 0.02f, new Color(1f, 0.8f, 0.3f, 0.8f));
             weapon._echo.enabled = false;
             return weapon;
+        }
+
+        static void BuildPlaceholder(Transform root, bool twoHanded, float length, float width)
+        {
+            var steel = Mat.Opaque(new Color(0.75f, 0.78f, 0.82f));
+            var leather = Mat.Opaque(new Color(0.25f, 0.15f, 0.08f));
+            float handle = twoHanded ? 0.3f : 0.13f;
+            Prim.Box("Handle", root, new Vector3(0f, 0f, twoHanded ? -0.06f : 0f), new Vector3(0.028f, 0.028f, handle), leather);
+            Prim.Box("Guard", root, new Vector3(0f, 0f, 0.075f), new Vector3(width * 3.2f, 0.02f, 0.02f), steel);
+            Prim.Box("Blade", root, new Vector3(0f, 0f, 0.085f + (length - 0.085f) * 0.5f), new Vector3(width, 0.008f, length - 0.085f), steel);
         }
 
         /// <summary>«Эхо»-след «Всплеска действий».</summary>
@@ -455,6 +464,13 @@ namespace DiceAndDimensions
         {
             var go = new GameObject("Щит");
             var shield = go.AddComponent<ShieldItem>();
+            var model = GameAssets.Instance?.Equipment?.Shield;
+            if (model != null)
+            {
+                Instantiate(model, go.transform, false);
+                return shield;
+            }
+
             var wood = Mat.Opaque(new Color(0.35f, 0.22f, 0.1f));
             var steel = Mat.Opaque(new Color(0.7f, 0.72f, 0.76f));
             // Лицевая сторона щита — вдоль локальной оси +Z.

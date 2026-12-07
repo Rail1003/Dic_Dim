@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using DiceAndDimensions.Rules;
 using NUnit.Framework;
 using UnityEngine;
@@ -246,6 +247,74 @@ namespace DiceAndDimensions.Tests
             Assert.AreEqual(position, start.transform.localPosition);
             Assert.AreSame(layout.Player, Game.Rig);
             Assert.IsTrue(Game.Spawns.Points.Exists(point => point.Kind == SpawnKind.Door && point.Origin == door.transform.position));
+        }
+
+        [UnityTest]
+        public IEnumerator ImportedModels_AreUsedByEnemiesAndEquipment()
+        {
+            new GameObject("Boot").AddComponent<GameBootstrap>();
+            yield return Click("Начать игру");
+
+            var assets = GameAssets.Instance;
+            foreach (MonsterId id in System.Enum.GetValues(typeof(MonsterId)))
+            {
+                var model = assets.FindModel(id);
+                Assert.IsNotNull(model, id.ToString());
+                var actor = EnemyActor.Create(new Monster(Bestiary.Get(id), 1));
+                AssertUsesModel(actor.gameObject, model.Prefab);
+            }
+
+            var equipment = assets.Equipment;
+            Game.Rig.Equip(new Fighter(FighterLoadout.Light));
+            AssertUsesModel(Game.Rig.Find<WeaponItem>().gameObject, equipment.Dagger);
+            AssertGloves("Leather");
+
+            Game.Rig.Equip(new Fighter(FighterLoadout.MediumSwordAndShield));
+            AssertUsesModel(Game.Rig.Find<WeaponItem>().gameObject, equipment.Longsword);
+            AssertUsesModel(Game.Rig.Find<ShieldItem>().gameObject, equipment.Shield);
+            AssertGloves("Mail");
+
+            Game.Rig.Equip(new Fighter(FighterLoadout.MediumGreatsword));
+            AssertUsesModel(Game.Rig.Find<WeaponItem>().gameObject, equipment.Greatsword);
+
+            Game.Rig.Equip(new Fighter(FighterLoadout.Heavy));
+            AssertGloves("PlateLining");
+
+            var wizard = new Wizard();
+            wizard.Learn(SpellId.FireBolt);
+            Game.Rig.Equip(wizard);
+            var grimoire = Game.Rig.Find<GrimoireItem>();
+            Assert.AreEqual(SpellId.FireBolt, grimoire.Current);
+            AssertUsesModel(grimoire.gameObject, equipment.Grimoire);
+            AssertGloves("Bare");
+        }
+
+        static void AssertGloves(string materialName)
+        {
+            foreach (var hand in new[] { Game.Rig.Left, Game.Rig.Right })
+            {
+                var armor = hand.GetComponentInChildren<HandArmorVisual>(true);
+                Assert.IsNotNull(armor, hand.name);
+                var material = armor.GetComponent<SkinnedMeshRenderer>().sharedMaterial;
+                Assert.AreEqual(materialName, material.name);
+                Assert.IsNotNull(material.mainTexture);
+            }
+        }
+
+        static void AssertUsesModel(GameObject instance, GameObject prefab)
+        {
+            Assert.IsNotNull(prefab, instance.name);
+            IEnumerable<Mesh> Meshes(GameObject root) =>
+                root.GetComponentsInChildren<MeshFilter>(true).Select(filter => filter.sharedMesh)
+                    .Concat(root.GetComponentsInChildren<SkinnedMeshRenderer>(true).Select(renderer => renderer.sharedMesh))
+                    .Where(mesh => mesh != null);
+
+            Assert.IsTrue(Meshes(instance).Intersect(Meshes(prefab)).Any(),
+                instance.name + " должен использовать геометрию " + prefab.name);
+            Assert.IsTrue(prefab.GetComponentsInChildren<Renderer>(true)
+                .SelectMany(renderer => renderer.sharedMaterials)
+                .All(material => material != null && material.mainTexture != null),
+                prefab.name + " должен использовать импортированные текстуры");
         }
 
         [UnityTest]

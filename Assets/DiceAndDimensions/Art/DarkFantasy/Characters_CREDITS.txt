@@ -1,0 +1,29 @@
+CREDITS - Dark Fantasy Characters
+
+Original models from Sketchfab under Creative Commons Attribution 4.0
+(https://creativecommons.org/licenses/by/4.0/). Changes: textures reduced and palettised, scale and origin
+normalised, re-exported to GLB and FBX. Thank you to the authors:
+
+cultist: "cultist" by DJMaesen (@bumstrum), https://sketchfab.com/3d-models/60f6f26ac2054b09a0b4757fbc771d18  (CC BY 4.0)
+cultist_berserker: "Cultist berserker" by Emotenshi (@emotenshi), https://sketchfab.com/3d-models/9a68e549f3cd4c87ac5f345e5169af43  (CC BY 4.0)
+cultist_tpose: "Cultist Tpose" by DJMaesen (@bumstrum), https://sketchfab.com/3d-models/4ed6ff150848409b99ef64f6d61310a9  (CC BY 4.0)
+dark_monk: "Dark Fantasy Monk | PSX Style Low-Poly" by Jim Wing (@JimWing), https://sketchfab.com/3d-models/37019a9217804568b6f244968cd999f3  (CC BY 4.0)
+guardian_statue: "Gaurdian statue" by DJMaesen (@bumstrum), https://sketchfab.com/3d-models/f2656927d6994722bd5a84d364928eb2  (CC BY 4.0)
+ghoul: "Ghoul" by DJMaesen (@bumstrum), https://sketchfab.com/3d-models/f37f43b23fd541df8a2926571acfce70  (CC BY 4.0)
+blood_order_knight: "knight of the blood order" by DJMaesen (@bumstrum), https://sketchfab.com/3d-models/98a655cb943d41d68974848ac2409559  (CC BY 4.0)
+lars_knight: "Lars Knight PSX" by Emotenshi (@emotenshi), https://sketchfab.com/3d-models/de0f3b1de79348e8a57b84cd30c7ec8e  (CC BY 4.0)
+lizardman: "Lizardman" by DJMaesen (@bumstrum), https://sketchfab.com/3d-models/a710eb3eaeab4200a2ff83abc9b0c4db  (CC BY 4.0)
+skeleton_small: "Low Poly PSX Skeleton" by NobleCrowDev (@NobleCrowDev), https://sketchfab.com/3d-models/0559c4623da344df9755a2ded991e540  (CC BY 4.0)
+minion: "Minion" by DJMaesen (@bumstrum), https://sketchfab.com/3d-models/8b24f1d553f643ee8f5f48197cb2f375  (CC BY 4.0)
+monster: "Monster" by DJMaesen (@bumstrum), https://sketchfab.com/3d-models/4cb82518b83e4176a4b131273b6294c5  (CC BY 4.0)
+overlord: "Overlord" by DJMaesen (@bumstrum), https://sketchfab.com/3d-models/4e61da8bb7f3440db3df42ee26c4b797  (CC BY 4.0)
+paladin: "Paladin" by DJMaesen (@bumstrum), https://sketchfab.com/3d-models/4f1c320f2cec49dc9bf38c6aad2d8ea9  (CC BY 4.0)
+wolf_knight: "Raging Wolf Knight PSX" by Emotenshi (@emotenshi), https://sketchfab.com/3d-models/19cd158f501d4110a6c9a43033f32f9e  (CC BY 4.0)
+skeleton_psx: "Skeleton Character PSX" by vinrax (@vinrax), https://sketchfab.com/3d-models/ece576bbed4b4364911c7596d828a558  (CC BY 4.0)
+skeleton_gore: "Skeleton gore model" by DJMaesen (@bumstrum), https://sketchfab.com/3d-models/f80e51109cf04f38869adb1d0de90daa  (CC BY 4.0)
+skeleton_lord: "Skeleton Lord" by DJMaesen (@bumstrum), https://sketchfab.com/3d-models/a3f7b44275cf4c489ad62c535268ac16  (CC BY 4.0)
+strong_knight: "Strong Knight" by DJMaesen (@bumstrum), https://sketchfab.com/3d-models/9d912e0fedb44b619fbd2a083bbf174f  (CC BY 4.0)
+treeman: "Treeman" by DJMaesen (@bumstrum), https://sketchfab.com/3d-models/e3a094316a8c4820a94d271afffe497c  (CC BY 4.0)
+troll_brute: "Troll" by DJMaesen (@bumstrum), https://sketchfab.com/3d-models/53a1791b22e24676b5ef91ce1ec84df6  (CC BY 4.0)
+troll: "Troll" by DJMaesen (@bumstrum), https://sketchfab.com/3d-models/8621813ed6c24f569f109ca1ac7ba609  (CC BY 4.0)
+zombie: "Zombie" by DJMaesen (@bumstrum), https://sketchfab.com/3d-models/25c230a1e2f2462fa3de298fc8bca30a  (CC BY 4.0)

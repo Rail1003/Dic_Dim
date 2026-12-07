@@ -21,6 +21,9 @@ namespace DiceAndDimensions
         [Header("Модели противников (необязательно)")]
         public EnemyModel[] EnemyModels = new EnemyModel[0];
 
+        [Header("Модели снаряжения")]
+        public EquipmentModels Equipment;
+
         [Header("Звуки вместо синтезированных (необязательно)")]
         public SoundOverride[] Sounds = new SoundOverride[0];
 
