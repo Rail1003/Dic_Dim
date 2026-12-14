@@ -18,7 +18,7 @@ namespace DiceAndDimensions
             State = RoomScanState.Ready;
         }
 
-        public void RequestSpaceSetup() { }
+        public System.Threading.Tasks.Task RequestSpaceSetupAsync() => System.Threading.Tasks.Task.CompletedTask;
 
         RoomModel Read()
         {

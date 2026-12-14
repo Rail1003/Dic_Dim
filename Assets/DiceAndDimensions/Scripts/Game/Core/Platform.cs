@@ -37,7 +37,7 @@ namespace DiceAndDimensions
         bool SeesRealRoom { get; }
     }
 
-    public enum RoomScanState { Loading, Ready, NoPermission, NotScanned, Failed }
+    public enum RoomScanState { Loading, Ready, NoPermission, NotScanned, Failed, WaitingPermission, NotLocated }
 
     public enum FurnitureKind { Table, Couch, Bed, Storage, Other }
 
@@ -161,7 +161,7 @@ namespace DiceAndDimensions
         /// <summary>Начать или повторить загрузку модели комнаты.</summary>
         void Load();
         /// <summary>Открыть системную настройку пространства Quest.</summary>
-        void RequestSpaceSetup();
+        System.Threading.Tasks.Task RequestSpaceSetupAsync();
     }
 
     /// <summary>Тестовая комната 4 × 4 м с дверью, окном и столом — для редактора и на случай отказа от сканирования.</summary>
@@ -176,7 +176,7 @@ namespace DiceAndDimensions
             State = RoomScanState.Ready;
         }
 
-        public void RequestSpaceSetup() { }
+        public System.Threading.Tasks.Task RequestSpaceSetupAsync() => System.Threading.Tasks.Task.CompletedTask;
 
         public static RoomModel Build(Vector3 center, float floorY)
         {

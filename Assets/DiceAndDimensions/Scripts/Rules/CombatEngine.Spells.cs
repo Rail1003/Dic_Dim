@@ -11,7 +11,7 @@ namespace DiceAndDimensions.Rules
         /// <summary>Заклинание-реакция: применяется в ход противников отдельным вызовом.</summary>
         IsReaction,
         WrongPhase,
-        /// <summary>За одно время действия волшебник творит только одно заклинание.</summary>
+        /// <summary>Идёт перезарядка или уже использован кинжал.</summary>
         ActionAlreadyUsed,
         /// <summary>Ячейки нужного круга израсходованы.</summary>
         NoSlot,
@@ -83,7 +83,7 @@ namespace DiceAndDimensions.Rules
         }
 
         /// <summary>
-        /// Волшебник выпустил заклинание. За одно время действия — только одно заклинание;
+        /// Волшебник выпустил заклинание. После успешного каста нужна секунда на восстановление,
         /// заговоры бесплатны, заклинания 1–5-го кругов расходуют ячейку своего круга.
         /// </summary>
         public SpellCastResult CastSpell(SpellId id, SpellTargeting targeting)
@@ -123,7 +123,7 @@ namespace DiceAndDimensions.Rules
                 return result;
             }
 
-            wizard.ActionUsedThisWindow = true;
+            wizard.SpellCooldown = 1f;
             result.Sustained = sustain;
 
             Publish(new CombatEvent

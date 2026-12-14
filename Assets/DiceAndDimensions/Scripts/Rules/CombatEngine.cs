@@ -130,7 +130,7 @@ namespace DiceAndDimensions.Rules
             var wizard = Wizard;
             if (wizard != null)
             {
-                wizard.ActionUsedThisWindow = false;
+                wizard.UsedDagger = false;
                 wizard.ReactionUsedThisRound = false;
                 var concentration = wizard.Concentration;
                 if (concentration != null)
@@ -151,12 +151,14 @@ namespace DiceAndDimensions.Rules
         /// <summary>Ход времени: таймер времени действия и длительности в реальном времени.</summary>
         public void Tick(float deltaSeconds)
         {
+            if (Wizard != null && deltaSeconds > 0f)
+                Wizard.SpellCooldown = Math.Max(0f, Wizard.SpellCooldown - deltaSeconds);
             TickRealTimeEffects(deltaSeconds);
 
             switch (Turns.Tick(deltaSeconds))
             {
                 case TurnTick.ActionSurgeStarted:
-                    if (Wizard != null) Wizard.ActionUsedThisWindow = false;
+                    if (Wizard != null) Wizard.UsedDagger = false;
                     Emit(CombatEventType.ActionSurgeStarted, Player, null,
                         "«Всплеск действий»: второе время действия подряд, противники пропускают ход");
                     break;
@@ -265,7 +267,7 @@ namespace DiceAndDimensions.Rules
             if (wizard != null)
             {
                 if (wizard.ActionUsedThisWindow) return AttackResult.Deny(AttackDenied.ActionAlreadyUsed);
-                wizard.ActionUsedThisWindow = true;
+                wizard.UsedDagger = true;
             }
 
             int abilityModifier = Player.WeaponAbilityModifier(weapon);

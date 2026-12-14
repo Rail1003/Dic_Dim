@@ -15,6 +15,7 @@ namespace DiceAndDimensions
     {
         public Monster Monster { get; private set; }
         public MonsterDef Def => Monster.Def;
+        GameObject _shadow, _portal;
         public float Height { get; private set; }
         public bool Emerged { get; private set; }
         public bool IsCasting { get; private set; }
@@ -66,19 +67,22 @@ namespace DiceAndDimensions
             bool robe = false;
             switch (Def.Id)
             {
-                case MonsterId.Skeleton: Height = 1.7f; bulk = 0.7f; body = new Color(0.86f, 0.84f, 0.74f); limbs = body; _eyeColor = new Color(0.4f, 0.9f, 1f); break;
-                case MonsterId.Zombie: Height = 1.7f; bulk = 1.1f; body = new Color(0.36f, 0.45f, 0.3f); limbs = new Color(0.42f, 0.5f, 0.36f); _eyeColor = new Color(0.8f, 1f, 0.3f); break;
-                case MonsterId.Ghoul: Height = 1.5f; bulk = 0.85f; body = new Color(0.62f, 0.62f, 0.58f); limbs = new Color(0.5f, 0.5f, 0.48f); _eyeColor = new Color(1f, 0.3f, 0.2f); break;
-                case MonsterId.Cultist: Height = 1.7f; bulk = 0.9f; body = new Color(0.16f, 0.1f, 0.2f); limbs = new Color(0.7f, 0.55f, 0.45f); _eyeColor = new Color(1f, 0.8f, 0.5f); robe = true; break;
-                case MonsterId.Wight: Height = 1.85f; bulk = 1.05f; body = new Color(0.15f, 0.17f, 0.2f); limbs = new Color(0.3f, 0.33f, 0.38f); _eyeColor = new Color(0.5f, 0.7f, 1f); break;
-                case MonsterId.CultFanatic: Height = 1.75f; bulk = 0.95f; body = new Color(0.45f, 0.06f, 0.08f); limbs = new Color(0.7f, 0.55f, 0.45f); _eyeColor = new Color(1f, 0.5f, 0.1f); robe = true; break;
-                case MonsterId.OgreZombie: Height = 2.4f; bulk = 1.7f; body = new Color(0.3f, 0.4f, 0.28f); limbs = new Color(0.36f, 0.45f, 0.32f); _eyeColor = new Color(0.8f, 1f, 0.3f); break;
+                case MonsterId.Skeleton: Height = 1.8f; bulk = 0.7f; body = new Color(0.86f, 0.84f, 0.74f); limbs = body; _eyeColor = new Color(0.4f, 0.9f, 1f); break;
+                case MonsterId.Zombie: Height = 1.8f; bulk = 1.1f; body = new Color(0.36f, 0.45f, 0.3f); limbs = new Color(0.42f, 0.5f, 0.36f); _eyeColor = new Color(0.8f, 1f, 0.3f); break;
+                case MonsterId.Ghoul: Height = 1.72f; bulk = 0.85f; body = new Color(0.62f, 0.62f, 0.58f); limbs = new Color(0.5f, 0.5f, 0.48f); _eyeColor = new Color(1f, 0.3f, 0.2f); break;
+                case MonsterId.Cultist: Height = 1.8f; bulk = 0.9f; body = new Color(0.16f, 0.1f, 0.2f); limbs = new Color(0.7f, 0.55f, 0.45f); _eyeColor = new Color(1f, 0.8f, 0.5f); robe = true; break;
+                case MonsterId.Wight: Height = 1.9f; bulk = 1.05f; body = new Color(0.15f, 0.17f, 0.2f); limbs = new Color(0.3f, 0.33f, 0.38f); _eyeColor = new Color(0.5f, 0.7f, 1f); break;
+                case MonsterId.CultFanatic: Height = 1.85f; bulk = 0.95f; body = new Color(0.45f, 0.06f, 0.08f); limbs = new Color(0.7f, 0.55f, 0.45f); _eyeColor = new Color(1f, 0.5f, 0.1f); robe = true; break;
+                case MonsterId.OgreZombie: Height = 2.15f; bulk = 1.7f; body = new Color(0.3f, 0.4f, 0.28f); limbs = new Color(0.36f, 0.45f, 0.32f); _eyeColor = new Color(0.8f, 1f, 0.3f); break;
                 default: Height = 2.1f; bulk = 1f; body = new Color(0.1f, 0.05f, 0.14f); limbs = new Color(0.8f, 0.8f, 0.7f); _eyeColor = new Color(0.6f, 0.2f, 1f); robe = true; break;
             }
 
             _model = Prim.Empty("Model", transform).transform;
 
             _asset = GameAssets.Instance != null ? GameAssets.Instance.FindModel(Def.Id) : null;
+            if (_asset != null) Height = _asset.Height;
+            if (Game.Room != null && Game.Room.CeilingY > Game.Room.FloorY + 1f)
+                Height = Mathf.Min(Height, Game.Room.CeilingY - Game.Room.FloorY - 0.3f);
             if (_asset != null) BuildFromAsset();
             else BuildProcedural(bulk, body, limbs, robe);
 
@@ -89,8 +93,8 @@ namespace DiceAndDimensions
             collider.center = new Vector3(0f, Height * 0.5f, 0f);
 
             // Тень-пятно под ногами помогает «поставить» врага на настоящий пол.
-            var shadow = Prim.Quad("Shadow", transform, new Vector3(0f, 0.01f, 0f), Vector2.one * (0.7f * bulk + 0.3f), Mat.Transparent(new Color(0f, 0f, 0f, 0.45f)));
-            shadow.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            _shadow = Prim.Cylinder("Shadow", transform, Vector3.up * 0.006f, 0.56f * bulk + 0.22f,
+                0.002f, Mat.Transparent(new Color(0f, 0f, 0f, 0.32f)));
 
             _stoneGrip = Prim.Box("Stone Hand", transform, new Vector3(0f, Height * 0.3f, 0f), new Vector3(0.7f * bulk, Height * 0.55f, 0.7f * bulk),
                 Mat.Opaque(new Color(0.45f, 0.42f, 0.4f)));
@@ -106,7 +110,6 @@ namespace DiceAndDimensions
 
         void BuildFromAsset()
         {
-            Height = _asset.Height;
             var instance = Instantiate(_asset.Prefab, _model);
             instance.transform.localPosition = Vector3.zero;
             instance.transform.localRotation = Quaternion.identity;
@@ -206,6 +209,7 @@ namespace DiceAndDimensions
 
         void OnDestroy()
         {
+            if (_portal != null) Destroy(_portal);
             Game.Enemies.Remove(this);
         }
 
@@ -223,32 +227,30 @@ namespace DiceAndDimensions
             // Звук заранее подсказывает направление.
             Sfx.At(point.Kind == SpawnKind.Furniture ? "scrape" : point.Kind == SpawnKind.Floor ? "stone" : "steps", point.Origin, 1f);
 
-            GameObject portal;
             switch (point.Kind)
             {
                 case SpawnKind.Door:
-                    portal = Prim.Quad("Darkness", null, point.Origin, new Vector2(point.Width, point.Height), Mat.Transparent(new Color(0f, 0f, 0f, 0.92f)));
-                    portal.transform.rotation = Quaternion.LookRotation(-facing);
+                    _portal = Prim.Quad("Darkness", null, point.Origin, new Vector2(point.Width, point.Height), Mat.Transparent(new Color(0f, 0f, 0f, 0.92f)));
+                    _portal.transform.rotation = Quaternion.LookRotation(-facing);
                     break;
                 case SpawnKind.Window:
-                    portal = Prim.Quad("Frost", null, point.Origin, new Vector2(point.Width, point.Height), Mat.Transparent(new Color(0.75f, 0.9f, 1f, 0.7f)));
-                    portal.transform.rotation = Quaternion.LookRotation(-facing);
+                    _portal = Prim.Quad("Frost", null, point.Origin, new Vector2(point.Width, point.Height), Mat.Transparent(new Color(0.75f, 0.9f, 1f, 0.7f)));
+                    _portal.transform.rotation = Quaternion.LookRotation(-facing);
                     break;
                 case SpawnKind.Corner:
-                    portal = Prim.Sphere("Shadow", null, from + Vector3.up * 0.5f, 1.1f, Mat.Transparent(new Color(0f, 0f, 0f, 0.85f)));
+                    _portal = Prim.Sphere("Shadow", null, from + Vector3.up * 0.5f, 1.1f, Mat.Transparent(new Color(0f, 0f, 0f, 0.85f)));
                     break;
                 case SpawnKind.Furniture:
-                    portal = Prim.Sphere("Dust", null, point.Stand + Vector3.up * 0.3f, 0.6f, Mat.Transparent(new Color(0.2f, 0.18f, 0.15f, 0.6f)));
+                    _portal = Prim.Sphere("Dust", null, point.Stand + Vector3.up * 0.3f, 0.6f, Mat.Transparent(new Color(0.2f, 0.18f, 0.15f, 0.6f)));
                     from = point.Stand - facing * 0.3f;
                     break;
                 case SpawnKind.Floor:
-                    portal = Prim.Quad("Crack", null, point.Stand + Vector3.up * 0.015f, Vector2.one * 1.1f, Mat.Transparent(new Color(0f, 0f, 0f, 0.95f)));
-                    portal.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+                    _portal = Prim.Cylinder("Crack", null, point.Stand + Vector3.up * 0.009f, 1.1f, 0.002f, Mat.Transparent(new Color(0f, 0f, 0f, 0.8f)));
                     from = point.Stand;
                     break;
                 default:
-                    portal = Prim.Quad("Rift", null, point.Origin, new Vector2(0.9f, 1.9f), Mat.Additive(new Color(0.6f, 0.2f, 1f, 0.8f)));
-                    portal.transform.rotation = Quaternion.LookRotation(-facing);
+                    _portal = Prim.Quad("Rift", null, point.Origin, new Vector2(0.9f, 1.9f), Mat.Additive(new Color(0.6f, 0.2f, 1f, 0.8f)));
+                    _portal.transform.rotation = Quaternion.LookRotation(-facing);
                     break;
             }
 
@@ -272,7 +274,7 @@ namespace DiceAndDimensions
             _moving = false;
             _model.localPosition = Vector3.zero;
             transform.position = point.Stand;
-            Destroy(portal);
+            Destroy(_portal);
             Emerged = true;
             PlayState(_asset != null ? _asset.IdleState : null);
 
@@ -537,14 +539,14 @@ namespace DiceAndDimensions
         IEnumerator DieRoutine(bool deathClip)
         {
             Vfx.Sparks(Center, new Color(0.3f, 0.3f, 0.3f, 1f), 14, 1.8f, 0.05f);
-            var shadow = Prim.Quad("Death Shadow", null, transform.position + Vector3.up * 0.012f, Vector2.one * 0.9f, Mat.Transparent(new Color(0f, 0f, 0f, 0.9f)));
-            shadow.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+            var shadowScale = _shadow.transform.localScale;
             float duration = _asset != null ? 2.2f : 1.1f;
             var rotation = _model.localRotation;
             if (_visualRig != null && !deathClip && _animator != null) _animator.enabled = false;
             for (float t = 0f; t < duration; t += Time.deltaTime)
             {
                 float n = t / duration;
+                _shadow.transform.localScale = shadowScale * (1f - Mathf.SmoothStep(0f, 1f, n));
                 if (_asset == null) _model.localScale = new Vector3(1f + n * 0.2f, 1f - n * 0.95f, 1f + n * 0.2f);
                 else
                 {
@@ -554,7 +556,7 @@ namespace DiceAndDimensions
                 }
                 yield return null;
             }
-            Destroy(shadow);
+            _shadow.SetActive(false);
             Destroy(gameObject);
         }
 

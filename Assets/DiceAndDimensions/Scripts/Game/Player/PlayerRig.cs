@@ -7,7 +7,7 @@ namespace DiceAndDimensions
 {
     /// <summary>
     /// Игрок в комнате: голова, руки, якоря снаряжения на теле (GDD, раздел 4).
-    /// Снаряжение закреплено на теле: кинжалы — на поясе, двуручный меч и щит — за спиной,
+    /// Снаряжение закреплено на теле: рукояти и щит — на уровне пояса,
     /// гримуар — на поясе. Игрок берёт их хватом; выпущенный предмет сам возвращается на место.
     /// </summary>
     public sealed class PlayerRig : MonoBehaviour
@@ -17,6 +17,7 @@ namespace DiceAndDimensions
         public readonly List<Item> Items = new List<Item>();
 
         [SerializeField] Transform _body, _hipMain, _hipOff, _backMain, _backOff;
+        [SerializeField] float beltHeight = 1f;
         float _bodyYaw;
         readonly Item[] _hover = new Item[2];
 
@@ -59,12 +60,10 @@ namespace DiceAndDimensions
         void LayoutHolsters()
         {
             float side = GameSettings.RightHanded ? 1f : -1f;
-            float hipScale = Mathf.Max(1f, Head.position.y - Game.FloorY) / 1.6f;
             for (int i = 0; i < _holsters.Length; i++)
             {
                 var point = _restPositions[i];
                 point.x *= side;
-                if (i < 2) point.y *= hipScale;
                 _holsters[i].localPosition = point;
             }
         }
@@ -186,7 +185,7 @@ namespace DiceAndDimensions
             float headYaw = Head.eulerAngles.y;
             if (Mathf.Abs(Mathf.DeltaAngle(_bodyYaw, headYaw)) > 40f)
                 _bodyYaw = Mathf.MoveTowardsAngle(_bodyYaw, headYaw, 240f * dt);
-            _body.SetPositionAndRotation(Head.position, Quaternion.Euler(0f, _bodyYaw, 0f));
+            _body.SetPositionAndRotation(FloorPosition + Vector3.up * beltHeight, Quaternion.Euler(0f, _bodyYaw, 0f));
 
             UpdateGrab(Left, 0);
             UpdateGrab(Right, 1);
@@ -288,6 +287,11 @@ namespace DiceAndDimensions
         protected virtual void FollowHand(Hand hand)
         {
             transform.SetPositionAndRotation(hand.Position, hand.Rotation);
+        }
+
+        internal void RefreshGrip()
+        {
+            if (Holder != null) FollowHand(Holder);
         }
 
         protected virtual void LateUpdate()

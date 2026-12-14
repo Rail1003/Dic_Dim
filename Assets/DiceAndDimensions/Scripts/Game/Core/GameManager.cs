@@ -93,7 +93,7 @@ namespace DiceAndDimensions
                 if (Time.time > _bannerUntil) _banner.gameObject.SetActive(false);
             }
 
-            if (Layout != null && Game.Room != null && _roomSource == Layout.TestRoom)
+            if (Layout != null && Game.Room != null && ReferenceEquals(_roomSource, Layout.TestRoom))
             {
                 bool visible = !Game.Platform.SeesRealRoom;
                 if (Layout.TestRoom.gameObject.activeSelf != visible) Layout.TestRoom.gameObject.SetActive(visible);
@@ -140,6 +140,7 @@ namespace DiceAndDimensions
             if (_roomSource is SimulatedRoomSource) _roomSource = Layout.TestRoom;
             _roomSource.Load();
 
+            while (_roomSource.State == RoomScanState.WaitingPermission) yield return null;
             float timeout = Time.unscaledTime + 20f;
             while (_roomSource.State == RoomScanState.Loading && Time.unscaledTime < timeout) yield return null;
             wait.Close();
@@ -156,7 +157,7 @@ namespace DiceAndDimensions
 
         void UseRoom(RoomModel room)
         {
-            bool useSceneRoom = _roomSource == Layout.TestRoom;
+            bool useSceneRoom = ReferenceEquals(_roomSource, Layout.TestRoom);
             Layout.TestRoom.gameObject.SetActive(useSceneRoom && !Game.Platform.SeesRealRoom);
             if (useSceneRoom) RoomVisual.HideCurrent();
             else RoomVisual.Show(room);
@@ -178,6 +179,9 @@ namespace DiceAndDimensions
                         ? "Игре нужен доступ к данным пространства. Разреши его в настройках гарнитуры и повтори."
                         : "Данные комнаты не приходят через Link. В приложении Meta Quest Link на ПК: Settings → Beta → Developer Runtime Features → включи «Spatial Data over Meta Quest Link» и повтори.";
                     break;
+                case RoomScanState.NotLocated:
+                    text = "Скан найден, но положение комнаты пока не определено. Встань внутри отсканированной зоны, осмотрись и повтори.";
+                    break;
                 case RoomScanState.NotScanned:
                     text = "Комната ещё не отсканирована. На гарнитуре: Настройки → Физическое пространство → Настройка пространства; отметь стены, двери и мебель, затем повтори.";
                     break;
@@ -187,10 +191,11 @@ namespace DiceAndDimensions
 
             var panel = Layout.Show("RoomProblem");
             panel.SetText("Message", text);
-            panel.Bind("Setup", () =>
+            panel.Bind("Setup", async () =>
             {
-                _roomSource.RequestSpaceSetup();
-                StartCoroutine(AnalyzeRoom(false));
+                UiPanel.CloseAll();
+                await _roomSource.RequestSpaceSetupAsync();
+                if (this != null && isActiveAndEnabled) StartCoroutine(AnalyzeRoom(false));
             });
             panel.Bind("Retry", () => StartCoroutine(AnalyzeRoom(false)));
             panel.Bind("Simulate", () =>

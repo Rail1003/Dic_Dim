@@ -332,8 +332,10 @@ namespace DiceAndDimensions.Rules
         public SpellSlots Slots { get; } = new SpellSlots();
         public IReadOnlyList<SpellId> KnownSpells => _known;
 
-        /// <summary>Действие этого времени действия уже потрачено (одно заклинание или одна атака кинжалом).</summary>
-        public bool ActionUsedThisWindow { get; internal set; }
+        /// <summary>Атака кинжалом по-прежнему занимает весь ход.</summary>
+        public bool UsedDagger { get; internal set; }
+        public float SpellCooldown { get; internal set; }
+        public bool ActionUsedThisWindow => UsedDagger || SpellCooldown > 0f;
         /// <summary>Реакция этого раунда уже потрачена («Щит» или «Контрзаклинание») — как реакция в D&amp;D, одна за раунд.</summary>
         public bool ReactionUsedThisRound { get; internal set; }
         public Concentration Concentration { get; internal set; }
@@ -398,7 +400,8 @@ namespace DiceAndDimensions.Rules
         {
             base.RestoreResources();
             Slots.RestoreAll();
-            ActionUsedThisWindow = false;
+            UsedDagger = false;
+            SpellCooldown = 0f;
             ReactionUsedThisRound = false;
             Concentration = null;
             FalseLifeTimeLeft = 0f;

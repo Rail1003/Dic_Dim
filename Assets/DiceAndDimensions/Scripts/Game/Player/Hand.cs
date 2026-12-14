@@ -120,12 +120,13 @@ namespace DiceAndDimensions
 
         public void Tick(HandState state, float dt)
         {
+            bool continuous = Tracked && state.Tracked;
             State = state;
             _visual.SetActive(state.Tracked);
             if (state.Tracked) transform.SetPositionAndRotation(state.Position, state.Rotation);
 
             var velocity = dt > 0f ? (transform.position - _lastPosition) / dt : Vector3.zero;
-            Velocity = Vector3.Lerp(Velocity, velocity, 0.5f);
+            Velocity = continuous ? Vector3.Lerp(Velocity, velocity, 0.5f) : Vector3.zero;
             _lastPosition = transform.position;
 
             _gripPrev = _grip;

@@ -1,4 +1,8 @@
 using System.Collections.Generic;
+using System.Threading.Tasks;
+#if UNITY_ANDROID && !UNITY_EDITOR
+using UnityEngine.Android;
+#endif
 using Meta.XR.EnvironmentDepth;
 using Meta.XR.MRUtilityKit;
 using UnityEngine;
@@ -36,13 +40,16 @@ namespace DiceAndDimensions
         static void Register()
         {
             PlatformRegistry.CreatePlatform = TryCreate;
-            PlatformRegistry.CreateRoomSource = () => OVRManager.isHmdPresent ? (IRoomSource)new MrukRoomSource() : new SimulatedRoomSource();
+            PlatformRegistry.CreateRoomSource = () => UseQuest ? (IRoomSource)new MrukRoomSource() : new SimulatedRoomSource();
         }
+
+        // На устройстве XR может сообщить о гарнитуре позже первого кадра.
+        static bool UseQuest => Application.platform == RuntimePlatform.Android || OVRManager.isHmdPresent;
 
         static IXrPlatform TryCreate()
         {
             var rig = FindAnyObjectByType<OVRCameraRig>();
-            if (!OVRManager.isHmdPresent)
+            if (!UseQuest)
             {
                 // Гарнитура не подключена через Link: отдаём управление мыши и клавиатуре, риг не трогает камеру.
                 if (rig != null) rig.enabled = false;
@@ -58,6 +65,7 @@ namespace DiceAndDimensions
 
             var platform = rig.gameObject.AddComponent<MetaXrPlatform>();
             platform._rig = rig;
+            rig.UpdatedAnchors += platform.SyncControllers;
             platform.SetupMixedReality();
             return platform;
         }
@@ -88,18 +96,47 @@ namespace DiceAndDimensions
             }
         }
 
+        void OnDestroy()
+        {
+            if (_rig != null) _rig.UpdatedAnchors -= SyncControllers;
+        }
+
+        // Повторно применяем только позу, не генерируя нажатий и ударов.
+        void SyncControllers(OVRCameraRig rig)
+        {
+            if (Game.Rig == null || !ReferenceEquals(Game.Platform, this)) return;
+            Sync(Game.Rig.Left, OVRInput.Controller.LTouch);
+            Sync(Game.Rig.Right, OVRInput.Controller.RTouch);
+        }
+
+        void Sync(Hand hand, OVRInput.Controller controller)
+        {
+            if (hand == null || !hand.Tracked || !Tracked(controller)) return;
+            var pose = GripPose(controller);
+            hand.transform.SetPositionAndRotation(pose.position, pose.rotation);
+            if (hand.Held != null) hand.Held.RefreshGrip();
+        }
+
+        static bool Tracked(OVRInput.Controller controller) =>
+            OVRInput.IsControllerConnected(controller) && OVRInput.GetControllerPositionTracked(controller)
+            && OVRInput.GetControllerOrientationTracked(controller);
+
+        Pose GripPose(OVRInput.Controller controller)
+        {
+            var space = _rig.trackingSpace;
+            return new Pose(space.TransformPoint(OVRInput.GetLocalControllerPosition(controller)),
+                space.rotation * OVRInput.GetLocalControllerRotation(controller) * Quaternion.Euler(GripPitch, 0f, 0f));
+        }
+
         public HandState GetHand(HandSide side)
         {
             var controller = side == HandSide.Left ? OVRInput.Controller.LTouch : OVRInput.Controller.RTouch;
-            var anchor = side == HandSide.Left ? _rig.leftHandAnchor : _rig.rightHandAnchor;
-            bool tracked = OVRInput.IsControllerConnected(controller) &&
-                           (OVRInput.GetControllerPositionTracked(controller) || OVRInput.GetControllerOrientationTracked(controller));
-
+            var pose = GripPose(controller);
             return new HandState
             {
-                Tracked = tracked,
-                Position = anchor.position,
-                Rotation = anchor.rotation * Quaternion.Euler(GripPitch, 0f, 0f),
+                Tracked = Tracked(controller),
+                Position = pose.position,
+                Rotation = pose.rotation,
                 Grip = OVRInput.Get(OVRInput.Axis1D.PrimaryHandTrigger, controller),
                 Trigger = OVRInput.Get(OVRInput.Axis1D.PrimaryIndexTrigger, controller),
                 Stick = OVRInput.Get(OVRInput.Axis2D.PrimaryThumbstick, controller),
@@ -165,26 +202,56 @@ namespace DiceAndDimensions
             Model = null;
             try
             {
+#if UNITY_ANDROID && !UNITY_EDITOR
+                const string permission = OVRPermissionsRequester.ScenePermission;
+                if (!Permission.HasUserAuthorizedPermission(permission))
+                {
+                    State = RoomScanState.WaitingPermission;
+                    bool denied = false;
+                    var callbacks = new PermissionCallbacks();
+                    callbacks.PermissionDenied += _ => denied = true;
+                    Permission.RequestUserPermission(permission, callbacks);
+                    // Если диалог открыт системой, обратный вызов может не прийти.
+                    float deadline = Time.realtimeSinceStartup + 60f;
+                    while (!denied && !Permission.HasUserAuthorizedPermission(permission)
+                           && Time.realtimeSinceStartup < deadline)
+                        await Awaitable.NextFrameAsync(Application.exitCancellationToken);
+                    if (!Permission.HasUserAuthorizedPermission(permission))
+                    {
+                        State = RoomScanState.NoPermission;
+                        return;
+                    }
+                    State = RoomScanState.Loading;
+                }
+#endif
                 var mruk = EnsureMruk();
+                await Awaitable.NextFrameAsync(Application.exitCancellationToken);
                 var result = await mruk.LoadSceneFromDevice(false);
                 switch (result)
                 {
                     case MRUK.LoadDeviceResult.Success:
-                        var room = mruk.GetCurrentRoom();
-                        if (room == null)
+                        // Локализация комнаты может завершиться позже загрузки якорей.
+                        float until = Time.realtimeSinceStartup + 5f;
+                        do
                         {
-                            State = RoomScanState.NotScanned;
+                            var room = mruk.GetCurrentRoom();
+                            if (room == null)
+                                room = mruk.Rooms.Find(r => r != null && r.IsPositionInRoom(Game.Platform.Head.position, false));
+                            if (room != null && room.FloorAnchors.Count > 0 && room.GetRoomOutline()?.Count >= 3)
+                            {
+                                Model = Convert(room);
+                                break;
+                            }
+                            await Awaitable.NextFrameAsync(Application.exitCancellationToken);
+                        } while (Time.realtimeSinceStartup < until);
+                        if (Model == null)
+                        {
+                            State = RoomScanState.NotLocated;
                             break;
                         }
-                        Model = Convert(room);
                         State = RoomScanState.Ready;
                         break;
                     case MRUK.LoadDeviceResult.NoScenePermission:
-#if UNITY_ANDROID && !UNITY_EDITOR
-                        // Автономная сборка: системный запрос разрешения. Через Link его заменяет
-                        // настройка «Spatial Data over Meta Quest Link» в приложении Link на ПК.
-                        UnityEngine.Android.Permission.RequestUserPermission(OVRPermissionsRequester.ScenePermission);
-#endif
                         State = RoomScanState.NoPermission;
                         break;
                     case MRUK.LoadDeviceResult.NoRoomsFound:
@@ -203,7 +270,7 @@ namespace DiceAndDimensions
         }
 
         /// <summary>Открывает системную настройку пространства Quest 3.</summary>
-        public async void RequestSpaceSetup()
+        public async Task RequestSpaceSetupAsync()
         {
             try
             {

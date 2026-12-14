@@ -250,6 +250,41 @@ namespace DiceAndDimensions.Tests
         }
 
         [UnityTest]
+        public IEnumerator BeltAndBookAndEnemyShadow()
+        {
+            new GameObject("Boot").AddComponent<GameBootstrap>();
+            yield return Click("Начать игру");
+            Game.Rig.Equip(new Fighter(FighterLoadout.Heavy));
+            yield return null;
+            foreach (var item in Game.Rig.Items)
+                Assert.AreEqual(Game.FloorY + 1f, item.GrabPoint.y, 0.02f, item.name);
+
+            var actor = EnemyActor.Create(new Monster(Bestiary.Get(MonsterId.OgreZombie), 1));
+            Assert.LessOrEqual(actor.Height, 2.15f);
+            var shadow = actor.transform.Find("Shadow");
+            Assert.IsNotNull(shadow);
+            Assert.Greater(shadow.GetComponent<MeshFilter>().sharedMesh.vertexCount, 4);
+            actor.Die();
+            yield return new WaitForSeconds(2.4f);
+            Assert.IsTrue(shadow == null);
+            Assert.IsNull(GameObject.Find("Death Shadow"));
+
+            var wizard = new Wizard();
+            wizard.Learn(SpellId.FireBolt);
+            wizard.Learn(SpellId.BladeWard);
+            Game.Rig.Equip(wizard);
+            var book = Game.Rig.Find<GrimoireItem>();
+            book.Grab(Game.Rig.OffHand);
+            yield return null;
+            var initial = book.Current;
+            book.Flip(1);
+            Assert.IsTrue(book.transform.Find("Page hinge").gameObject.activeSelf);
+            yield return new WaitForSecondsRealtime(0.55f);
+            Assert.AreNotEqual(initial, book.Current);
+            Assert.IsFalse(book.transform.Find("Page hinge").gameObject.activeSelf);
+        }
+
+        [UnityTest]
         public IEnumerator ImportedModels_AreUsedByEnemiesAndEquipment()
         {
             new GameObject("Boot").AddComponent<GameBootstrap>();

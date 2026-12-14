@@ -30,6 +30,11 @@ namespace DiceAndDimensions
         readonly Material[][] _gems = new Material[SpellSlots.MaxCircle][];
         string _signature;
         float _nextFlip;
+        Transform _leaf;
+        TextMeshPro _leafTitle, _leafBody;
+        int _turn;
+        float _progress;
+        bool _dragging, _commit, _waitForExit;
         bool _stickCentered = true;
 
         public bool HasPage => Pages.Count > 0;
@@ -72,6 +77,15 @@ namespace DiceAndDimensions
                 }
             }
 
+            book._leaf = Prim.Empty("Page hinge", go.transform).transform;
+            book._leaf.localPosition = Vector3.forward * (pageDepth - 0.003f);
+            Prim.Box("Turning page", book._leaf, new Vector3(pageX, 0.012f, 0f),
+                new Vector3(textWidth + 0.01f, 0.2f, 0.001f), Mat.Opaque(new Color(0.94f, 0.89f, 0.76f)));
+            book._leafTitle = Instantiate(book._title, book._leaf, false);
+            book._leafBody = Instantiate(book._body, book._leaf, false);
+            book._leafTitle.transform.localPosition -= Vector3.forward * pageDepth;
+            book._leafBody.transform.localPosition -= Vector3.forward * pageDepth;
+            book._leaf.gameObject.SetActive(false);
             book.RefreshPages();
             return book;
         }
@@ -88,8 +102,29 @@ namespace DiceAndDimensions
 
         public void Flip(int direction)
         {
-            if (Pages.Count < 2 || Time.unscaledTime < _nextFlip) return;
-            _nextFlip = Time.unscaledTime + 0.4f;
+            if (_turn != 0 || direction == 0 || Pages.Count < 2 || Time.unscaledTime < _nextFlip) return;
+            _turn = direction > 0 ? 1 : -1;
+            _progress = 0f;
+            _commit = true;
+            _leaf.gameObject.SetActive(true);
+            _leafTitle.text = _title.text;
+            _leafBody.text = _body.text;
+            if (_turn < 0) WritePage(Pages[(_page + Pages.Count - 1) % Pages.Count], _leafTitle, _leafBody);
+            _leaf.localRotation = Quaternion.Euler(0, _turn > 0 ? 0 : 180, 0);
+        }
+
+        void AnimatePage()
+        {
+            if (_turn == 0) return;
+            if (!_dragging)
+                _progress = Mathf.MoveTowards(_progress, _commit ? 1f : 0f, Time.unscaledDeltaTime * 3.5f);
+            _leaf.localRotation = Quaternion.Euler(0, 180f * (_turn > 0 ? _progress : 1f - _progress), 0);
+            if (_dragging || (_progress > 0f && _progress < 1f)) return;
+            _leaf.gameObject.SetActive(false);
+            int direction = _turn;
+            _turn = 0;
+            _nextFlip = Time.unscaledTime + 0.12f;
+            if (!_commit || Pages.Count < 2) return;
             _page = (_page + direction + Pages.Count) % Pages.Count;
             _signature = null;
             Sfx.At("page", transform.position, 0.8f);
@@ -107,28 +142,25 @@ namespace DiceAndDimensions
         protected override void FollowHand(Hand hand)
         {
             // Книга лежит над кулаком и развёрнута страницей к лицу.
-            var rotation = hand.Rotation * Quaternion.LookRotation(new Vector3(0f, -1f, -1f).normalized, new Vector3(0f, -1f, 1f).normalized);
-            transform.SetPositionAndRotation(hand.Position + hand.Rotation * new Vector3(0f, -0.03f, 0.13f), rotation);
+            var away = hand.Position - Game.Rig.Head.position;
+            if (away.sqrMagnitude < 0.001f) away = Game.Rig.Head.forward;
+            var rotation = Quaternion.LookRotation(away.normalized, Vector3.up);
+            transform.SetPositionAndRotation(hand.Position + rotation * new Vector3(
+                hand.Side == HandSide.Left ? 0.07f : -0.07f, 0.105f, 0.035f), rotation);
         }
 
         protected override void AfterPose()
         {
             if (Holder != null) HandleFlipInput();
+            else { _dragging = _commit = _waitForExit = false; }
+            AnimatePage();
 
             string signature = _page + "|" + Element + "|" + Wizard.Slots + "|" + Wizard.Level + "|" +
                                (Wizard.Concentration != null ? Wizard.Concentration.Spell.ToString() : "");
             if (signature == _signature) return;
             _signature = signature;
 
-            if (HasPage)
-            {
-                var def = SpellCatalog.Get(Current);
-                _title.text = def.NameRu;
-                string text = def.Summary + "\n\n<i>" + def.HowTo + "</i>";
-                if (def.Id == SpellId.ElementalBreath) text += "\n<b>Стихия: " + DamageTypes.NameRu(Element) + "</b>";
-                if (Wizard.IsConcentratingOn(def.Id)) text += "\n<b>Заклинание действует</b>";
-                _body.text = text;
-            }
+            if (HasPage) WritePage(Current, _title, _body);
             else
             {
                 _title.text = "Гримуар";
@@ -151,6 +183,18 @@ namespace DiceAndDimensions
             }
         }
 
+        void WritePage(SpellId id, TextMeshPro title, TextMeshPro body)
+        {
+            var def = SpellCatalog.Get(id);
+            title.text = def.NameRu;
+            string text = def.Summary + "\n\n<i>" + def.HowTo + "</i>";
+            if (id == SpellId.ElementalBreath) text += "\n<b>Стихия: " + DamageTypes.NameRu(Element) + "</b>";
+            if (Wizard.IsConcentratingOn(id)) text += "\n<b>Заклинание действует</b>";
+            if (id == SpellId.FireBolt) text += "\n<b>Зажми A/X и нарисуй круг.</b>";
+            if (id == SpellId.BladeWard) text += "\n<b>A/X — треугольник вершиной вниз.</b>";
+            body.text = text;
+        }
+
         void HandleFlipInput()
         {
             var stick = Holder.State.Stick;
@@ -162,12 +206,30 @@ namespace DiceAndDimensions
                 else if (HasPage && Current == SpellId.ElementalBreath) CycleElement(stick.y > 0f ? 1 : -1);
             }
 
-            // Жест: свободная рука проводит над страницей.
             var other = Game.Rig.Other(Holder);
-            if (!other.Tracked || other.TriggerHeld) return;
-            if (Vector3.Distance(other.Position, transform.position) > 0.2f) return;
-            float lateral = Vector3.Dot(other.Velocity, transform.right);
-            if (Mathf.Abs(lateral) > 0.9f) Flip(lateral > 0f ? -1 : 1);
+            Vector3 p = transform.InverseTransformPoint(other.Position);
+            bool near = other.Tracked && Holder.Tracked && other.Empty && !other.TriggerHeld &&
+                !other.State.PrimaryButton && Mathf.Abs(p.y) < 0.14f && Mathf.Abs(p.x) < 0.21f &&
+                p.z > -0.17f && p.z < 0.025f;
+            if (!near)
+            {
+                _waitForExit = false;
+                if (_dragging) { _dragging = false; _commit = _progress >= 0.5f; }
+                return;
+            }
+            if (_turn == 0 && !_waitForExit && Mathf.Abs(p.x) >= 0.08f)
+            {
+                Flip(p.x > 0f ? 1 : -1);
+                _dragging = _turn != 0;
+                _commit = false;
+            }
+            if (!_dragging) return;
+            _progress = Mathf.Clamp01(0.5f - p.x * _turn / 0.22f);
+            if (_progress >= 0.6f)
+            {
+                _dragging = false;
+                _commit = _waitForExit = true;
+            }
         }
     }
 
@@ -182,6 +244,10 @@ namespace DiceAndDimensions
         float _chestTimer, _raiseTimer, _nextSkillTime, _shieldGestureTimer;
         LineRenderer _aimLine, _areaRing, _targetRing;
         bool _aiming;
+        readonly List<(float x, float y)> _stroke = new List<(float, float)>(192);
+        LineRenderer _ink;
+        Hand _drawing;
+        Vector3 _start, _right;
         EnemyActor _aimTarget;
         Vector3 _aimPoint;
 
@@ -197,6 +263,8 @@ namespace DiceAndDimensions
             combat._aimLine = Prim.Line("Aim Line", rig.transform, 0.006f, new Color(0.7f, 0.85f, 1f, 0.7f));
             combat._areaRing = Prim.Ring("Area Ring", rig.transform, 1f, 0.02f, new Color(1f, 0.6f, 0.2f, 0.9f));
             combat._targetRing = Prim.Ring("Target Ring", rig.transform, 0.35f, 0.02f, new Color(0.7f, 0.85f, 1f, 0.9f));
+            combat._ink = Prim.Line("Rune stroke", rig.transform, 0.006f, new Color(0.35f, 0.9f, 1f));
+            combat._ink.enabled = false;
             combat.HidePreview();
             return combat;
         }
@@ -239,6 +307,8 @@ namespace DiceAndDimensions
         void Update()
         {
             var engine = Game.Engine;
+            if (_drawing != null && (engine?.Wizard == null || engine.Turns.Phase != TurnPhase.PlayerAction))
+                ClearStroke();
             if (engine == null || engine.Turns.Phase == TurnPhase.None || engine.Turns.Phase == TurnPhase.DeathSaves)
             {
                 if (_aiming) { _aiming = false; HidePreview(); }
@@ -335,9 +405,19 @@ namespace DiceAndDimensions
                 return;
             }
 
-            if (grimoire == null || grimoire.Holder == null || !grimoire.HasPage || !castHand.Tracked)
+            if (grimoire == null || grimoire.Holder == null || !grimoire.Holder.Tracked || !grimoire.HasPage || !castHand.Tracked)
             {
+                ClearStroke();
                 if (_aiming) { _aiming = false; HidePreview(); }
+                return;
+            }
+
+            if (_drawing != null && (_drawing != castHand || !castHand.Empty)) ClearStroke();
+            if (castHand.Empty && (castHand.State.PrimaryButton || _drawing != null))
+            {
+                _aiming = false;
+                HidePreview();
+                DrawRune(engine, wizard, grimoire, castHand);
                 return;
             }
 
@@ -353,6 +433,47 @@ namespace DiceAndDimensions
                 HidePreview();
                 if (castHand.TriggerUp) Cast(engine, wizard, grimoire, def, castHand);
             }
+        }
+
+        void ClearStroke()
+        {
+            _drawing = null;
+            _stroke.Clear();
+            _ink.enabled = false;
+            _ink.positionCount = 0;
+        }
+
+        void DrawRune(CombatEngine engine, Wizard wizard, GrimoireItem book, Hand hand)
+        {
+            if (_drawing == null)
+            {
+                _drawing = hand;
+                _start = hand.Position;
+                _right = Quaternion.Euler(0, _rig.Head.eulerAngles.y, 0) * Vector3.right;
+                _ink.enabled = true;
+            }
+            var offset = hand.Position - _start;
+            float x = Vector3.Dot(offset, _right), y = offset.y;
+            int n = _stroke.Count;
+            if (n < 192 && (n == 0 || Mathf.Abs(x - _stroke[n - 1].x) + Mathf.Abs(y - _stroke[n - 1].y) > 0.008f))
+            {
+                _stroke.Add((x, y));
+                _ink.positionCount = n + 1;
+                _ink.SetPosition(n, hand.Position);
+            }
+            if (hand.State.PrimaryButton) return;
+
+            var id = _stroke.Count < 192 ? SpellRunes.Recognize(_stroke) : null;
+            ClearStroke();
+            if (!id.HasValue || !wizard.Knows(id.Value))
+            {
+                Fizzle(hand, false);
+                return;
+            }
+            var def = SpellCatalog.Get(id.Value);
+            UpdateAim(def, hand);
+            HidePreview();
+            Cast(engine, wizard, book, def, hand);
         }
 
         static bool AimsFromBody(SpellDef def) => def.Shape == AreaShape.Cone || def.Shape == AreaShape.Cube;

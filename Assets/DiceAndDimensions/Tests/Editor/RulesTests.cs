@@ -10,6 +10,34 @@ namespace DiceAndDimensions.Rules.Tests
     /// </summary>
     public class RulesTests
     {
+        [Test]
+        public void RuneCircleWorksBothWaysAndRejectsOpenArc()
+        {
+            var points = new List<(float, float)>();
+            for (int i = 0; i <= 32; i++)
+            {
+                double angle = System.Math.PI * i / 16;
+                points.Add((0.13f * (float)System.Math.Cos(angle), 0.1f * (float)System.Math.Sin(angle)));
+            }
+            Assert.AreEqual(SpellId.FireBolt, SpellRunes.Recognize(points));
+            points.Reverse();
+            Assert.AreEqual(SpellId.FireBolt, SpellRunes.Recognize(points));
+            points.RemoveRange(18, 15);
+            Assert.IsNull(SpellRunes.Recognize(points));
+        }
+
+        [Test]
+        public void WardNeedsDownwardPointAndFullSize()
+        {
+            var points = new List<(float x, float y)>();
+            for (int i = 0; i < 10; i++) points.Add((-0.1f + i * 0.02f, 0.2f));
+            for (int i = 0; i < 10; i++) points.Add((0.1f - i * 0.01f, 0.2f - i * 0.02f));
+            for (int i = 0; i <= 10; i++) points.Add((-i * 0.01f, i * 0.02f));
+            Assert.AreEqual(SpellId.BladeWard, SpellRunes.Recognize(points));
+            Assert.IsNull(SpellRunes.Recognize(points.ConvertAll(p => (p.x, -p.y))));
+            Assert.IsNull(SpellRunes.Recognize(points.ConvertAll(p => (p.x / 5, p.y / 5))));
+        }
+
         static Fighter FighterAt(int level, FighterLoadout loadout = FighterLoadout.MediumGreatsword, int seed = 7)
         {
             var fighter = new Fighter(loadout);
@@ -552,7 +580,7 @@ namespace DiceAndDimensions.Rules.Tests
         }
 
         [Test]
-        public void OnlyOneSpellPerActionWindow()
+        public void SpellsShareOneSecondCooldownWithinTurn()
         {
             var engine = Engine(WizardAt(1, SpellId.FireBolt, SpellId.RayOfFrost), new SeededRandom(4), out _);
             var ogre = engine.AddMonster(Bestiary.Get(MonsterId.OgreZombie));
@@ -562,6 +590,12 @@ namespace DiceAndDimensions.Rules.Tests
             Assert.AreEqual(CastStatus.ActionAlreadyUsed,
                 engine.CastSpell(SpellId.RayOfFrost, new SpellTargeting { Primary = ogre }).Status);
 
+            engine.Tick(0.99f);
+            Assert.AreEqual(CastStatus.ActionAlreadyUsed, engine.CanCast(SpellId.RayOfFrost));
+            engine.Tick(0.01f);
+            Assert.AreEqual(CastStatus.Success, engine.CanCast(SpellId.RayOfFrost));
+            Assert.AreEqual(CastStatus.Success, engine.CastSpell(SpellId.RayOfFrost, new SpellTargeting { Primary = ogre }).Status);
+            Assert.AreEqual(CastStatus.ActionAlreadyUsed, engine.CanCast(SpellId.FireBolt));
             RunOutTimer(engine);
             engine.FinishEnemyTurn();
             Assert.AreEqual(CastStatus.Success, engine.CastSpell(SpellId.RayOfFrost, new SpellTargeting { Primary = ogre }).Status);

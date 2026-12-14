@@ -3,6 +3,48 @@ using System.Collections.Generic;
 
 namespace DiceAndDimensions.Rules
 {
+    /// <summary>Замкнутый жест в плоскости перед игроком, координаты в метрах.</summary>
+    public static class SpellRunes
+    {
+        public static SpellId? Recognize(IReadOnlyList<(float x, float y)> points)
+        {
+            if (points.Count < 8) return null;
+            var first = points[0];
+            float left = first.x, right = first.x, top = first.y, bottom = first.y;
+            foreach (var p in points)
+            {
+                left = Math.Min(left, p.x);
+                right = Math.Max(right, p.x);
+                bottom = Math.Min(bottom, p.y);
+                top = Math.Max(top, p.y);
+            }
+            float w = right - left, h = top - bottom;
+            if (w < 0.09f || h < 0.09f || w / h < 0.6f || w / h > 1.7f) return null;
+
+            // Взвешиваем по длине отрезков, чтобы паузы на углах не искажали форму.
+            double area = 0, length = 0, circle = 0, triangle = 0;
+            var prev = points[points.Count - 1];
+            foreach (var p in points)
+            {
+                double dx = (p.x - prev.x) / w, dy = (p.y - prev.y) / h;
+                double step = Math.Sqrt(dx * dx + dy * dy);
+                if (step > 0.38) return null;
+                double x = ((p.x + prev.x) * 0.5 - left) / w - 0.5;
+                double y = ((p.y + prev.y) * 0.5 - bottom) / h;
+                area += x * dy;
+                length += step;
+                circle += step * Math.Abs(Math.Sqrt(x * x + (y - 0.5) * (y - 0.5)) - 0.5);
+                triangle += step * Math.Min(1 - y, Math.Abs(2 * Math.Abs(x) - y) / Math.Sqrt(5));
+                prev = p;
+            }
+            area = Math.Abs(area);
+            if (length < 2.5 || length > 4.5) return null;
+            if (area > 0.34 && area < 0.65 && triangle / length < 0.075) return SpellId.BladeWard;
+            if (area >= 0.65 && area < 0.9 && circle / length < 0.068) return SpellId.FireBolt;
+            return null;
+        }
+    }
+
     public enum SpellId
     {
         // Заговоры (1-й уровень персонажа)
@@ -31,7 +73,7 @@ namespace DiceAndDimensions.Rules
         Self,
         /// <summary>Метка на цели.</summary>
         Mark,
-        /// <summary>Реакция в ход противников; не входит в лимит «одно заклинание за время действия».</summary>
+        /// <summary>Реакция в ход противников; не зависит от секундной перезарядки.</summary>
         Reaction,
         /// <summary>Рукопашные атаки заклинанием по нескольким целям.</summary>
         MultiAttack
