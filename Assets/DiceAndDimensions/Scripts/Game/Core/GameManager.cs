@@ -7,17 +7,12 @@ using UnityEngine.InputSystem;
 
 namespace DiceAndDimensions
 {
-    /// <summary>Откуда берутся гарнитура и комната. Реализацию для Quest регистрирует файл Meta/MetaPlatform.cs.</summary>
     public static class PlatformRegistry
     {
         public static Func<IXrPlatform> CreatePlatform;
         public static Func<IRoomSource> CreateRoomSource;
     }
 
-    /// <summary>
-    /// Игровой цикл (GDD, раздел 8): анализ комнаты → главное меню → выбор класса → снаряжение или
-    /// заговоры → этапы 1–5 с повышением уровня → Мордрейн → победа. Поражение — заново с выбора класса.
-    /// </summary>
     public sealed class GameManager : MonoBehaviour
     {
         public GameLayout Layout;
@@ -45,7 +40,7 @@ namespace DiceAndDimensions
             }
             Layout.Initialize();
 
-            // Входной слой: Quest через Meta XR SDK, иначе — мышь и клавиатура в редакторе.
+            // Выбор управления
             IXrPlatform platform = PlatformRegistry.CreatePlatform != null ? PlatformRegistry.CreatePlatform() : null;
             if (platform == null) platform = DesktopPlatform.Create();
             Game.Platform = platform;
@@ -102,10 +97,6 @@ namespace DiceAndDimensions
             if (Application.isEditor) EditorShortcuts();
         }
 
-        /// <summary>
-        /// Через Link passthrough включается отдельной настройкой приложения Meta Quest Link. Если его нет,
-        /// игра остаётся играбельной — комнату рисует <see cref="RoomVisual"/>, — но подсказываем, как включить.
-        /// </summary>
         void CheckPassthrough()
         {
             if (Game.Platform == null || Game.Platform is DesktopPlatform) return;
@@ -127,7 +118,7 @@ namespace DiceAndDimensions
             _bannerUntil = Time.time + seconds;
         }
 
-        // ------------------------------------------------------------------ анализ комнаты
+        // анализ комнаты
 
         IEnumerator AnalyzeRoom(bool simulated)
         {
@@ -211,7 +202,7 @@ namespace DiceAndDimensions
             });
         }
 
-        // ------------------------------------------------------------------ меню
+        // меню
 
         void ShowMainMenu()
         {
@@ -280,7 +271,6 @@ namespace DiceAndDimensions
             panel.Bind("Back", ShowClassSelect);
         }
 
-        /// <summary>Выбор заклинаний: на 1-м уровне — 2 заговора из 4, далее по таблице GDD.</summary>
         void ShowSpellSelect(Wizard wizard, bool newCharacter)
         {
             UiPanel.CloseAll();
@@ -320,7 +310,7 @@ namespace DiceAndDimensions
             done.Interactable = false;
         }
 
-        // ------------------------------------------------------------------ этапы
+        // этапы
 
         void BeginRun()
         {
@@ -345,7 +335,7 @@ namespace DiceAndDimensions
                 return;
             }
 
-            // Один этап — один уровень: навык или заклинания, хиты и ресурсы восстанавливаются.
+            // Повышение уровня
             _director.Engine.LevelUpPlayer();
             _director.Stop();
             var reward = Progression.For(_player.Class, _player.Level);
@@ -380,9 +370,8 @@ namespace DiceAndDimensions
             Layout.Show("Defeat").Bind("Restart", ShowClassSelect);
         }
 
-        // ------------------------------------------------------------------ редактор без гарнитуры
+        // редактор без гарнитуры
 
-        /// <summary>С мышью и клавиатурой предметы с пояса не достать — сразу кладём их в руки.</summary>
         void AutoGrabOnDesktop()
         {
             if (!(Game.Platform is DesktopPlatform)) return;
@@ -395,7 +384,6 @@ namespace DiceAndDimensions
             }
         }
 
-        /// <summary>Клавиши для проверки в редакторе: H — удар по ближайшему врагу, N — закончить время действия.</summary>
         void EditorShortcuts()
         {
             var keyboard = Keyboard.current;
@@ -419,10 +407,6 @@ namespace DiceAndDimensions
         }
     }
 
-    /// <summary>
-    /// Запасной входной слой для редактора без гарнитуры: камера управляется мышью (правая кнопка)
-    /// и клавишами WASD; левая кнопка мыши — курок правой руки, G и F — хваты, Q/E — стик влево/вправо.
-    /// </summary>
     public sealed class DesktopPlatform : MonoBehaviour, IXrPlatform
     {
         Transform _head;
@@ -480,7 +464,7 @@ namespace DiceAndDimensions
             {
                 Tracked = true,
                 Position = _head.position + _head.rotation * new Vector3(x, -0.22f, 0.45f),
-                // Поза хвата наклонена так, чтобы направление прицеливания совпало со взглядом.
+                // Наклон хвата
                 Rotation = _head.rotation * Quaternion.Euler(-Hand.AimPitch, 0f, 0f)
             };
             if (keyboard == null) return state;

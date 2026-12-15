@@ -4,7 +4,6 @@ using UnityEngine;
 
 namespace DiceAndDimensions
 {
-    /// <summary>Материалы для объектов, собранных из кода.</summary>
     public static class Mat
     {
         static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
@@ -111,7 +110,6 @@ namespace DiceAndDimensions
         }
     }
 
-    /// <summary>Сборка объектов из примитивов — заглушки до появления настоящих моделей.</summary>
     public static class Prim
     {
         static readonly Dictionary<PrimitiveType, Mesh> Meshes = new Dictionary<PrimitiveType, Mesh>();
@@ -157,19 +155,16 @@ namespace DiceAndDimensions
             return Create(PrimitiveType.Sphere, name, parent, localPosition, Vector3.one * diameter, material);
         }
 
-        /// <summary>Цилиндр высотой height вдоль локальной оси Y.</summary>
         public static GameObject Cylinder(string name, Transform parent, Vector3 localPosition, float diameter, float height, Material material)
         {
             return Create(PrimitiveType.Cylinder, name, parent, localPosition, new Vector3(diameter, height * 0.5f, diameter), material);
         }
 
-        /// <summary>Плоский квадрат, лицом вдоль локальной оси −Z.</summary>
         public static GameObject Quad(string name, Transform parent, Vector3 localPosition, Vector2 size, Material material)
         {
             return Create(PrimitiveType.Quad, name, parent, localPosition, new Vector3(size.x, size.y, 1f), material);
         }
 
-        /// <summary>Замкнутое кольцо из линии в плоскости XZ.</summary>
         public static LineRenderer Ring(string name, Transform parent, float radius, float width, Color color, int segments = 40)
         {
             var go = Empty(name, parent);
@@ -202,7 +197,6 @@ namespace DiceAndDimensions
             return line;
         }
 
-        /// <summary>Текст в мире. Шрифт — динамический LiberationSans из TextMesh Pro: в нём есть кириллица.</summary>
         public static TextMeshPro Text(string name, Transform parent, Vector3 localPosition, string text, float size, Color color)
         {
             var go = Empty(name, parent);
@@ -235,15 +229,12 @@ namespace DiceAndDimensions
         }
     }
 
-    /// <summary>Настройки игры (GDD, раздел 4): хранятся в PlayerPrefs.</summary>
     public static class GameSettings
     {
         public static float MusicVolume { get; private set; }
         public static float SfxVolume { get; private set; }
-        /// <summary>Сила вибрации: 0…1.</summary>
         public static float Vibration { get; private set; }
         public static bool RightHanded { get; private set; }
-        /// <summary>Режим комфорта: без вспышек и замедлений времени.</summary>
         public static bool Comfort { get; private set; }
 
         public static event System.Action Changed;

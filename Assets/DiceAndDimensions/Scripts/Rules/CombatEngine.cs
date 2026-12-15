@@ -24,12 +24,6 @@ namespace DiceAndDimensions.Rules
 
     public enum DeathSaveOutcome { NotDying, Success, Failure, Revived, Dead }
 
-    /// <summary>
-    /// Движок правил (GDD, разделы 3 и 10): чистый C# без зависимостей от сцены и VR.
-    /// Получает игровые события («меч коснулся скелета на достаточной скорости», «волшебник выпустил
-    /// огненный снаряд в цель»), бросает кости и возвращает результат; о произошедшем сообщает
-    /// именованными событиями через <see cref="ICombatEventSink"/>.
-    /// </summary>
     public sealed partial class CombatEngine
     {
         readonly List<Monster> _monsters = new List<Monster>();
@@ -53,7 +47,7 @@ namespace DiceAndDimensions.Rules
             Sink = sink;
         }
 
-        // ------------------------------------------------------------------ события
+        // события
 
         void Publish(CombatEvent combatEvent)
         {
@@ -70,7 +64,7 @@ namespace DiceAndDimensions.Rules
             Publish(new CombatEvent { Type = CombatEventType.Info, Detail = detail });
         }
 
-        // ------------------------------------------------------------------ противники в бою
+        // противники в бою
 
         public int AliveMonsters
         {
@@ -99,9 +93,8 @@ namespace DiceAndDimensions.Rules
             _monsters.Remove(monster);
         }
 
-        // ------------------------------------------------------------------ ходы
+        // ходы
 
-        /// <summary>Начало этапа: сбрасывает счётчик раундов и список противников.</summary>
         public void StartEncounter()
         {
             EndConcentration(null);
@@ -112,19 +105,17 @@ namespace DiceAndDimensions.Rules
             DeathSaveFailures = 0;
         }
 
-        /// <summary>Новая волна — аналог короткого отдыха: навыки воина восстанавливаются.</summary>
         public void NotifyWaveStarted()
         {
             Player.OnWaveStarted();
             Info("Новая волна: навыки воина восстановлены");
         }
 
-        /// <summary>Начинает время действия игрока: 6 секунд на таймере.</summary>
         public void BeginPlayerTurn()
         {
             Turns.StartPlayerAction();
 
-            // Эффекты на игроке («Защита от оружия», «Щит») действуют до начала его следующего хода.
+            // Длительность защиты
             ReportExpired(Player, Player.TickEffects());
 
             var wizard = Wizard;
@@ -148,7 +139,6 @@ namespace DiceAndDimensions.Rules
                 "Раунд " + Turns.Round + ": время действия " + TurnManager.ActionWindowSeconds + " с");
         }
 
-        /// <summary>Ход времени: таймер времени действия и длительности в реальном времени.</summary>
         public void Tick(float deltaSeconds)
         {
             if (Wizard != null && deltaSeconds > 0f)
@@ -168,7 +158,6 @@ namespace DiceAndDimensions.Rules
             }
         }
 
-        /// <summary>Досрочно завершить время действия (например, врагов в комнате не осталось).</summary>
         public void EndPlayerTurnEarly()
         {
             if (Turns.Phase != TurnPhase.PlayerAction) return;
@@ -178,7 +167,7 @@ namespace DiceAndDimensions.Rules
 
         void OnPlayerActionEnded()
         {
-            // «Ведьмин снаряд» держится, только пока волшебник каждый ход тратит на него действие.
+            // Поддержание снаряда
             var wizard = Wizard;
             if (wizard != null && wizard.Concentration != null &&
                 wizard.Concentration.Spell == SpellId.WitchBolt && !wizard.Concentration.UsedThisWindow)
@@ -189,7 +178,6 @@ namespace DiceAndDimensions.Rules
             Emit(CombatEventType.EnemyTurnStarted, null, Player, "Раунд " + Turns.Round + ": ход противников");
         }
 
-        /// <summary>Ход противников закончен — таймер обновляется, начинается новое время действия.</summary>
         public void FinishEnemyTurn()
         {
             if (Turns.Phase != TurnPhase.EnemyTurn) return;
@@ -251,18 +239,14 @@ namespace DiceAndDimensions.Rules
             });
         }
 
-        // ------------------------------------------------------------------ атаки игрока оружием
+        // атаки игрока оружием
 
-        /// <summary>
-        /// Игровой слой сообщает: клинок пересёк цель с достаточной скоростью. Движок бросает
-        /// к20 + модификатор характеристики + бонус мастерства против КД цели.
-        /// </summary>
         public AttackResult PlayerWeaponAttack(WeaponDef weapon, Monster target)
         {
             if (Turns.Phase != TurnPhase.PlayerAction) return AttackResult.Deny(AttackDenied.WrongPhase);
             if (target == null || !target.IsAlive) return AttackResult.Deny(AttackDenied.InvalidTarget);
 
-            // У воина число ударов за время действия не ограничено; у волшебника кинжал тратит действие.
+            // Ограничение кинжала
             var wizard = Wizard;
             if (wizard != null)
             {
@@ -277,7 +261,7 @@ namespace DiceAndDimensions.Rules
             int total = roll.Natural + bonus;
             int armorClass = target.ArmorClass;
 
-            // Натуральная 1 — всегда промах; натуральная 20 (у воина 5-го уровня 18–20) — всегда критическое попадание.
+            // Крайние броски
             bool critical = roll.Natural >= Player.WeaponCriticalThreshold;
             bool hit = roll.Natural != 1 && (critical || total >= armorClass);
 
@@ -316,7 +300,6 @@ namespace DiceAndDimensions.Rules
             return result;
         }
 
-        /// <summary>«Меткий удар»: преимущество на первую атаку по цели в следующем раунде после наложения.</summary>
         bool ConsumeTrueStrike(Monster target)
         {
             var mark = target.Get(StatusKind.TrueStrikeMark);
@@ -327,9 +310,8 @@ namespace DiceAndDimensions.Rules
             return true;
         }
 
-        // ------------------------------------------------------------------ урон по противникам
+        // урон по противникам
 
-        /// <summary>Снимает хиты с противника. Возвращает реально нанесённый урон.</summary>
         int ApplyMonsterDamage(Monster monster, int amount, DamageType type, bool critical, out bool fortitude, out string note)
         {
             fortitude = false;
@@ -338,8 +320,7 @@ namespace DiceAndDimensions.Rules
 
             int before = monster.Hp.Current;
 
-            // «Стойкость нежити»: если урон довёл бы зомби до 0 хитов (кроме крита и излучения),
-            // он делает спасбросок Телосложения со Сл 5 + урон и при успехе остаётся с 1 хитом.
+            // Стойкость нежити
             if (amount >= before && monster.Def.UndeadFortitude && !critical && type != DamageType.Radiant)
             {
                 int dc = 5 + amount;
@@ -359,7 +340,6 @@ namespace DiceAndDimensions.Rules
             return before - monster.Hp.Current;
         }
 
-        /// <summary>Сообщает о пересечении порогов: ранен (ниже 50%), при смерти (ниже 25%), погиб.</summary>
         void ReportMonsterCondition(Monster monster, bool fortitude)
         {
             if (fortitude)
@@ -392,12 +372,12 @@ namespace DiceAndDimensions.Rules
             var wizard = Wizard;
             if (wizard == null || wizard.Concentration == null || wizard.Concentration.Target != monster) return;
 
-            // «Каменную длань» можно перенести на другую цель; остальные заклинания теряют смысл.
+            // Смена цели
             if (wizard.Concentration.Spell == SpellId.StoneHand) wizard.Concentration.Target = null;
             else EndConcentration("цель повержена");
         }
 
-        // ------------------------------------------------------------------ урон по игроку
+        // урон по игроку
 
         void DamagePlayer(int amount, DamageType type, Combatant source, string detail, bool critical, string actionName)
         {
@@ -427,7 +407,6 @@ namespace DiceAndDimensions.Rules
             CheckConcentration(amount);
         }
 
-        /// <summary>Спасбросок игрока: к20 + модификатор спасброска против Сл.</summary>
         bool PlayerSave(Ability ability, int dc, out string text)
         {
             var roll = Dice.D20(Rng);
@@ -439,7 +418,7 @@ namespace DiceAndDimensions.Rules
             return success;
         }
 
-        // ------------------------------------------------------------------ спасброски от смерти
+        // спасброски от смерти
 
         void EnterDeathSaves()
         {
@@ -450,10 +429,6 @@ namespace DiceAndDimensions.Rules
             Emit(CombatEventType.PlayerDown, null, Player, "Хиты игрока упали до 0: спасброски от смерти");
         }
 
-        /// <summary>
-        /// Один спасбросок от смерти по правилам D&amp;D: 10 и выше — успех, ниже — провал, 1 — два провала,
-        /// 20 — персонаж сразу приходит в себя. Три успеха — поднимается с 1 хитом, три провала — поражение.
-        /// </summary>
         public DeathSaveOutcome RollDeathSave()
         {
             if (Turns.Phase != TurnPhase.DeathSaves || Player.IsAlive) return DeathSaveOutcome.NotDying;
@@ -496,7 +471,7 @@ namespace DiceAndDimensions.Rules
             Emit(CombatEventType.PlayerRevived, null, Player, "Персонаж поднимается с 1 хитом и продолжает бой");
         }
 
-        // ------------------------------------------------------------------ навыки воина
+        // навыки воина
 
         bool SkillAvailable(Fighter fighter, FighterSkill skill, bool ready)
         {
@@ -511,7 +486,6 @@ namespace DiceAndDimensions.Rules
             return false;
         }
 
-        /// <summary>«Второе дыхание»: восстанавливает 1к10 + бонус уровня хитов.</summary>
         public bool UseSecondWind()
         {
             var fighter = Fighter;
@@ -529,7 +503,6 @@ namespace DiceAndDimensions.Rules
             return true;
         }
 
-        /// <summary>«Всплеск действий»: когда таймер истечёт, время действия сразу начнётся заново.</summary>
         public bool UseActionSurge()
         {
             var fighter = Fighter;
@@ -546,7 +519,6 @@ namespace DiceAndDimensions.Rules
             return true;
         }
 
-        /// <summary>«Адреналин»: временные хиты на 2 минуты, перезарядка 1 минута после окончания эффекта.</summary>
         public bool UseAdrenaline()
         {
             var fighter = Fighter;
@@ -565,9 +537,8 @@ namespace DiceAndDimensions.Rules
             return true;
         }
 
-        // ------------------------------------------------------------------ прогрессия
+        // прогрессия
 
-        /// <summary>Повышение уровня после зачистки этапа: хиты, ячейки и навыки восстанавливаются.</summary>
         public int LevelUpPlayer()
         {
             EndConcentration(null);
@@ -576,7 +547,7 @@ namespace DiceAndDimensions.Rules
             return gain;
         }
 
-        // ------------------------------------------------------------------ тексты для дебаг-оверлея
+        // тексты для дебаг-оверлея
 
         static string HpText(Combatant combatant)
         {

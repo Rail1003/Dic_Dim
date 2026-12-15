@@ -5,11 +5,6 @@ using UnityEngine;
 
 namespace DiceAndDimensions
 {
-    /// <summary>
-    /// Игрок в комнате: голова, руки, якоря снаряжения на теле (GDD, раздел 4).
-    /// Снаряжение закреплено на теле: рукояти и щит — на уровне пояса,
-    /// гримуар — на поясе. Игрок берёт их хватом; выпущенный предмет сам возвращается на место.
-    /// </summary>
     public sealed class PlayerRig : MonoBehaviour
     {
         [field: SerializeField] public Hand Left { get; private set; }
@@ -21,7 +16,6 @@ namespace DiceAndDimensions
         float _bodyYaw;
         readonly Item[] _hover = new Item[2];
 
-        /// <summary>Клинок вошёл в противника: оружие, цель, точка, был ли это полноценный взмах.</summary>
         public event Action<WeaponItem, EnemyActor, Vector3, bool> WeaponContact;
 
         public Transform Head => Game.Platform.Head;
@@ -30,7 +24,6 @@ namespace DiceAndDimensions
         public Hand HandOf(HandSide side) => side == HandSide.Left ? Left : Right;
         public Hand Other(Hand hand) => hand == Left ? Right : Left;
 
-        /// <summary>Точка на полу под игроком.</summary>
         public Vector3 FloorPosition
         {
             get
@@ -68,7 +61,7 @@ namespace DiceAndDimensions
             }
         }
 
-        // ------------------------------------------------------------------ снаряжение
+        // снаряжение
 
         public void ClearEquipment()
         {
@@ -82,7 +75,6 @@ namespace DiceAndDimensions
             SetRunesVisible(false);
         }
 
-        /// <summary>Выдаёт снаряжение по классу и набору; руки получают перчатки под класс.</summary>
         public void Equip(PlayerCharacter character)
         {
             ClearEquipment();
@@ -173,7 +165,7 @@ namespace DiceAndDimensions
             WeaponContact?.Invoke(weapon, enemy, point, strong);
         }
 
-        // ------------------------------------------------------------------ кадр
+        // кадр
 
         void Update()
         {
@@ -181,7 +173,7 @@ namespace DiceAndDimensions
             Left.Tick(Game.Platform.GetHand(HandSide.Left), dt);
             Right.Tick(Game.Platform.GetHand(HandSide.Right), dt);
 
-            // Тело поворачивается за головой с запаздыванием, чтобы пояс не «плавал» от взгляда по сторонам.
+            // Запаздывание пояса
             float headYaw = Head.eulerAngles.y;
             if (Mathf.Abs(Mathf.DeltaAngle(_bodyYaw, headYaw)) > 40f)
                 _bodyYaw = Mathf.MoveTowardsAngle(_bodyYaw, headYaw, 240f * dt);
@@ -215,7 +207,7 @@ namespace DiceAndDimensions
                 }
             }
 
-            // Лёгкий толчок, когда рука нащупала предмет: пояс и спину не видно.
+            // Виброотклик
             if (nearest != _hover[index])
             {
                 _hover[index] = nearest;
@@ -231,7 +223,7 @@ namespace DiceAndDimensions
                 return;
             }
 
-            // Вторая рука на рукояти двуручного меча.
+            // Вторая рука
             var other = Other(hand);
             if (other.Held is WeaponItem weapon && weapon.Def.TwoHanded &&
                 Vector3.Distance(hand.Position, weapon.GrabPoint) < 0.32f)
@@ -242,9 +234,8 @@ namespace DiceAndDimensions
         }
     }
 
-    // ====================================================================== предметы
+    // Предметы
 
-    /// <summary>Предмет снаряжения: в ножнах на теле, в руке или брошен и возвращается.</summary>
     public abstract class Item : MonoBehaviour
     {
         const float ReturnDelay = 3f;
@@ -283,7 +274,6 @@ namespace DiceAndDimensions
             _droppedAt = Time.time;
         }
 
-        /// <summary>Поза предмета в руке.</summary>
         protected virtual void FollowHand(Hand hand)
         {
             transform.SetPositionAndRotation(hand.Position, hand.Rotation);
@@ -302,7 +292,7 @@ namespace DiceAndDimensions
             }
             else if (_dropped)
             {
-                // Выпущенное оружие падает на пол и через несколько секунд возвращается в ножны.
+                // Возврат на пояс
                 float floor = Game.FloorY + 0.04f;
                 if (transform.position.y > floor)
                 {
@@ -322,10 +312,6 @@ namespace DiceAndDimensions
         protected virtual void AfterPose() { }
     }
 
-    /// <summary>
-    /// Оружие. Каждый взмах, при котором клинок пересекает цель с достаточной скоростью, —
-    /// отдельный бросок атаки; слабое касание без замаха не засчитывается (GDD, раздел 3).
-    /// </summary>
     public sealed class WeaponItem : Item
     {
         static readonly Collider[] Hits = new Collider[16];
@@ -333,7 +319,6 @@ namespace DiceAndDimensions
         public WeaponDef Def { get; private set; }
         public float BladeLength { get; private set; }
         public float TipSpeed { get; private set; }
-        /// <summary>Минимальная скорость острия, при которой касание считается взмахом, м/с.</summary>
         public float MinSwingSpeed { get; private set; }
 
         readonly HashSet<EnemyActor> _inside = new HashSet<EnemyActor>();
@@ -345,7 +330,6 @@ namespace DiceAndDimensions
         public Vector3 Tip => transform.position + transform.forward * BladeLength;
         public override Vector3 GrabPoint => transform.position;
 
-        /// <summary>Двуручный меч считается только при хвате двумя руками.</summary>
         public bool ProperlyHeld
         {
             get
@@ -391,7 +375,6 @@ namespace DiceAndDimensions
             Prim.Box("Blade", root, new Vector3(0f, 0f, 0.085f + (length - 0.085f) * 0.5f), new Vector3(width, 0.008f, length - 0.085f), steel);
         }
 
-        /// <summary>«Эхо»-след «Всплеска действий».</summary>
         public void SetEcho(bool on)
         {
             _echo.enabled = on;
@@ -403,7 +386,7 @@ namespace DiceAndDimensions
             var support = Game.Rig.Other(hand);
             if (Def.TwoHanded && support.Supporting == this)
             {
-                // Двуручный хват: клинок направлен вдоль линии между руками.
+                // Двуручный хват
                 var direction = hand.Position - support.Position;
                 if (direction.magnitude > 0.07f)
                 {
@@ -419,7 +402,7 @@ namespace DiceAndDimensions
             float dt = Time.unscaledDeltaTime;
             var tip = Tip;
             float speed = dt > 0f ? Vector3.Distance(tip, _lastTip) / dt : 0f;
-            // Берём максимум за три кадра: в момент касания рука уже тормозит.
+            // Пик за 3 кадра
             TipSpeed = Mathf.Max(speed, Mathf.Max(_speedA, _speedB));
             _speedB = _speedA;
             _speedA = speed;
@@ -452,16 +435,12 @@ namespace DiceAndDimensions
                 Game.Rig.ReportContact(this, enemy, point, strong);
             }
 
-            // Чтобы ударить ту же цель ещё раз, клинок должен выйти из неё: один взмах — один бросок.
+            // Повторное касание
             _inside.Clear();
             foreach (var enemy in _now) _inside.Add(enemy);
         }
     }
 
-    /// <summary>
-    /// Щит. Даёт +2 к КД только при активном блоке — когда игрок подставляет его под удар
-    /// (GDD, разделы 3 и 7.2).
-    /// </summary>
     public sealed class ShieldItem : Item
     {
         public static ShieldItem Create()
@@ -477,7 +456,7 @@ namespace DiceAndDimensions
 
             var wood = Mat.Opaque(new Color(0.35f, 0.22f, 0.1f));
             var steel = Mat.Opaque(new Color(0.7f, 0.72f, 0.76f));
-            // Лицевая сторона щита — вдоль локальной оси +Z.
+            // Нормаль +Z
             var disc = Prim.Cylinder("Disc", go.transform, Vector3.zero, 0.52f, 0.03f, wood);
             disc.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
             var boss = Prim.Sphere("Boss", go.transform, new Vector3(0f, 0f, 0.02f), 0.13f, steel);
@@ -489,13 +468,12 @@ namespace DiceAndDimensions
 
         protected override void FollowHand(Hand hand)
         {
-            // Щит сидит на предплечье, лицом наружу — от тыльной стороны ладони.
+            // Положение щита
             var outward = -hand.PalmNormal;
             var position = hand.Position + outward * 0.07f + hand.Rotation * new Vector3(0f, 0.09f, 0f);
             transform.SetPositionAndRotation(position, Quaternion.LookRotation(outward, hand.Rotation * Vector3.forward));
         }
 
-        /// <summary>Подставлен ли щит под удар: он в руке, между атакующим и игроком и обращён к атакующему.</summary>
         public bool Blocks(Vector3 attacker, Vector3 defender)
         {
             if (Holder == null) return false;

@@ -8,12 +8,9 @@ namespace DiceAndDimensions.Rules
         Success,
         NotAWizard,
         UnknownSpell,
-        /// <summary>Заклинание-реакция: применяется в ход противников отдельным вызовом.</summary>
         IsReaction,
         WrongPhase,
-        /// <summary>Идёт перезарядка или уже использован кинжал.</summary>
         ActionAlreadyUsed,
-        /// <summary>Ячейки нужного круга израсходованы.</summary>
         NoSlot,
         NoTarget
     }
@@ -38,7 +35,6 @@ namespace DiceAndDimensions.Rules
     {
         public CastStatus Status;
         public SpellId Spell;
-        /// <summary>Не новое заклинание, а поддержание уже действующего (ячейка не тратится).</summary>
         public bool Sustained;
         public int TemporaryHitPoints;
         public readonly List<SpellTargetOutcome> Outcomes = new List<SpellTargetOutcome>();
@@ -46,15 +42,10 @@ namespace DiceAndDimensions.Rules
         public bool Ok => Status == CastStatus.Success;
     }
 
-    /// <summary>
-    /// Цели заклинания. Геометрию (кто попал в область) определяет игровой слой,
-    /// правила решают исход бросками.
-    /// </summary>
     public sealed class SpellTargeting
     {
         public Monster Primary;
         public IReadOnlyList<Monster> Area;
-        /// <summary>Стихия «Стихийного выдоха».</summary>
         public DamageType Element = DamageType.Fire;
     }
 
@@ -67,7 +58,6 @@ namespace DiceAndDimensions.Rules
             return id == SpellId.WitchBolt || id == SpellId.ElementalBreath || id == SpellId.StoneHand;
         }
 
-        /// <summary>Можно ли сейчас сотворить заклинание (без траты ресурсов) — для подсказок интерфейса.</summary>
         public CastStatus CanCast(SpellId id)
         {
             var wizard = Wizard;
@@ -82,10 +72,6 @@ namespace DiceAndDimensions.Rules
             return CastStatus.Success;
         }
 
-        /// <summary>
-        /// Волшебник выпустил заклинание. После успешного каста нужна секунда на восстановление,
-        /// заговоры бесплатны, заклинания 1–5-го кругов расходуют ячейку своего круга.
-        /// </summary>
         public SpellCastResult CastSpell(SpellId id, SpellTargeting targeting)
         {
             var result = new SpellCastResult { Spell = id };
@@ -105,7 +91,7 @@ namespace DiceAndDimensions.Rules
             bool sustain = IsSustainable(id) && wizard.IsConcentratingOn(id);
             if (sustain && primary == null) primary = AliveOrNull(wizard.Concentration.Target);
 
-            // Заговор-атака без цели просто улетает в стену; заклинанию с ячейкой цель обязательна.
+            // Отсутствие цели
             if (def.NeedsTarget && primary == null && (def.Circle > 0 || def.Kind == SpellKind.Mark))
             {
                 result.Status = CastStatus.NoTarget;
@@ -219,7 +205,7 @@ namespace DiceAndDimensions.Rules
 
                 case SpellId.IceStorm:
                 {
-                    // 2к8 дробящего + 4к6 холодом; местность становится труднопроходимой — все в области замедлены.
+                    // Ледяной шторм
                     var bludgeoning = new DiceExpression(2, 8).Roll(Rng);
                     var cold = def.Damage.Roll(Rng);
                     var total = new DiceResult(bludgeoning.Total + cold.Total, bludgeoning.Text + " + " + cold.Text);
@@ -248,13 +234,13 @@ namespace DiceAndDimensions.Rules
             return result;
         }
 
-        // ------------------------------------------------------------------ отдельные заклинания
+        // отдельные заклинания
 
         void CastWitchBolt(SpellCastResult result, SpellDef def, Wizard wizard, Monster primary, bool sustain)
         {
             if (sustain)
             {
-                // Поддержание: дуга автоматически бьёт ту же цель, бросок атаки не нужен.
+                // Поддержание дуги
                 var target = AliveOrNull(wizard.Concentration.Target);
                 if (target == null)
                 {
@@ -282,7 +268,7 @@ namespace DiceAndDimensions.Rules
 
         void CastMagicMissile(SpellCastResult result, SpellDef def, Monster primary, IReadOnlyList<Monster> area)
         {
-            // Три дротика по 1к4 + 1; попадают автоматически. Если цель пала, остальные летят в следующую.
+            // Три дротика
             for (int dart = 0; dart < 3; dart++)
             {
                 var target = AliveOrNull(primary);
@@ -321,7 +307,7 @@ namespace DiceAndDimensions.Rules
 
             if (sustain && !crush)
             {
-                // Рука переносится на новую цель.
+                // Смена цели
                 if (held != null && held != target) held.RemoveEffect(StatusKind.Restrained);
                 concentration.Target = target;
             }
@@ -362,7 +348,7 @@ namespace DiceAndDimensions.Rules
 
         void CastBladeDance(SpellCastResult result, SpellDef def, Monster primary, IReadOnlyList<Monster> area)
         {
-            // До пяти существ: рукопашная атака заклинанием по каждому.
+            // До пяти целей
             var targets = new List<Monster>();
             if (primary != null) targets.Add(primary);
             foreach (var monster in area)
@@ -375,9 +361,8 @@ namespace DiceAndDimensions.Rules
                 result.Outcomes.Add(SpellAttack(def, target, def.Damage, DamageType.Force));
         }
 
-        // ------------------------------------------------------------------ общие механики заклинаний
+        // общие механики заклинаний
 
-        /// <summary>Атака заклинанием: к20 + мод. Интеллекта + мастерство против КД цели.</summary>
         SpellTargetOutcome SpellAttack(SpellDef def, Monster target, DiceExpression dice, DamageType type)
         {
             var wizard = Wizard;
@@ -420,10 +405,9 @@ namespace DiceAndDimensions.Rules
             return outcome;
         }
 
-        /// <summary>Спасбросок цели: к20 + модификатор цели против Сл заклинания.</summary>
         bool RollMonsterSave(Monster monster, Ability ability, int dc, out string text)
         {
-            // Опутанная цель совершает спасброски Ловкости с помехой.
+            // Помеха Ловкости
             bool disadvantage = ability == Ability.Dexterity && monster.Has(StatusKind.Restrained);
             var roll = Dice.D20(Rng, Dice.Combine(false, disadvantage));
             int modifier = monster.SaveModifier(ability);
@@ -434,7 +418,6 @@ namespace DiceAndDimensions.Rules
             return saved;
         }
 
-        /// <summary>Заклинание по области: урон бросается один раз, каждая цель делает спасбросок; при успехе — половина.</summary>
         void AreaSave(SpellCastResult result, SpellDef def, IReadOnlyList<Monster> targets, Ability ability,
             DiceResult damage, DamageType type, Action<Monster, SpellTargetOutcome> onFailed)
         {
@@ -487,7 +470,7 @@ namespace DiceAndDimensions.Rules
             return monster != null && monster.IsAlive ? monster : null;
         }
 
-        // ------------------------------------------------------------------ концентрация
+        // концентрация
 
         void BeginConcentration(Wizard wizard, SpellId id, Monster target, DamageType element)
         {
@@ -495,12 +478,11 @@ namespace DiceAndDimensions.Rules
             wizard.Concentration = new Concentration
             {
                 Spell = id, Target = target, Element = element, StartedRound = Turns.Round, UsedThisWindow = true,
-                // «Меткий удар» держится один раунд — до следующего времени действия включительно.
+                // Меткий удар
                 RoundsLeft = id == SpellId.TrueStrike ? 2 : SpellCatalog.ConcentrationRounds
             };
         }
 
-        /// <summary>Прерывает концентрацию и снимает связанные с ней эффекты. reason == null — без события.</summary>
         void EndConcentration(string reason)
         {
             var wizard = Wizard;
@@ -524,7 +506,6 @@ namespace DiceAndDimensions.Rules
             });
         }
 
-        /// <summary>Получив урон, волшебник делает спасбросок Телосложения со Сл 10 или половина урона.</summary>
         void CheckConcentration(int damage)
         {
             var wizard = Wizard;
@@ -535,9 +516,8 @@ namespace DiceAndDimensions.Rules
             else Info("Концентрация удержана: " + text);
         }
 
-        // ------------------------------------------------------------------ реакции в ход противников
+        // реакции в ход противников
 
-        /// <summary>«Щит»: +5 к КД до начала следующего хода волшебника. Одна реакция за раунд.</summary>
         public CastStatus CastShieldReaction()
         {
             var wizard = Wizard;
@@ -567,10 +547,6 @@ namespace DiceAndDimensions.Rules
             return CastStatus.Success;
         }
 
-        /// <summary>
-        /// «Контрзаклинание»: заклинание 3-го круга и ниже прерывается автоматически,
-        /// более высокого — по проверке Интеллекта со Сл 10 + круг заклинания.
-        /// </summary>
         public CounterspellOutcome TryCounterspell(Monster caster, MonsterSpellDef spell)
         {
             var wizard = Wizard;

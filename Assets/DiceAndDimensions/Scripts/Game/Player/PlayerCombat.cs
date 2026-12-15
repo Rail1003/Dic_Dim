@@ -5,11 +5,6 @@ using UnityEngine;
 
 namespace DiceAndDimensions
 {
-    /// <summary>
-    /// Гримуар волшебника (GDD, раздел 4): книга в нерабочей руке. На странице — выбранное заклинание,
-    /// перелистывание — стиком руки с книгой или взмахом другой руки над страницей.
-    /// Светящиеся камни — доступные ячейки заклинаний; израсходованный камень гаснет.
-    /// </summary>
     public sealed class GrimoireItem : Item
     {
         static readonly DamageType[] Elements =
@@ -46,7 +41,7 @@ namespace DiceAndDimensions
             var book = go.AddComponent<GrimoireItem>();
             book.Wizard = wizard;
 
-            // Игровой текст занимает правую страницу. Рисунок рун на левой остаётся видимым.
+            // Правая страница
             var model = GameAssets.Instance?.Equipment?.Grimoire;
             float pageX = model != null ? 0.078f : 0f;
             float textWidth = model != null ? 0.132f : 0.16f;
@@ -90,7 +85,6 @@ namespace DiceAndDimensions
             return book;
         }
 
-        /// <summary>Перечитать список заклинаний: реакции на страницы не попадают — они применяются жестом.</summary>
         public void RefreshPages()
         {
             Pages.Clear();
@@ -141,7 +135,7 @@ namespace DiceAndDimensions
 
         protected override void FollowHand(Hand hand)
         {
-            // Книга лежит над кулаком и развёрнута страницей к лицу.
+            // Положение книги
             var away = hand.Position - Game.Rig.Head.position;
             if (away.sqrMagnitude < 0.001f) away = Game.Rig.Head.forward;
             var rotation = Quaternion.LookRotation(away.normalized, Vector3.up);
@@ -167,7 +161,7 @@ namespace DiceAndDimensions
                 _body.text = "Страницы пусты.";
             }
 
-            // Камни: светится столько, сколько ячеек осталось; потухшие — израсходованы.
+            // Остаток ячеек
             for (int circle = 1; circle <= SpellSlots.MaxCircle; circle++)
             {
                 int max = Wizard.Slots.Max(circle);
@@ -233,11 +227,6 @@ namespace DiceAndDimensions
         }
     }
 
-    /// <summary>
-    /// Действия игрока в бою (GDD, разделы 3, 4 и 7): взмахи оружием, жесты навыков воина,
-    /// наведение и выпуск заклинаний, реакции волшебника. Сам ничего не считает —
-    /// сообщает движку правил, что сделал игрок.
-    /// </summary>
     public sealed class PlayerCombat : MonoBehaviour
     {
         PlayerRig _rig;
@@ -251,7 +240,6 @@ namespace DiceAndDimensions
         EnemyActor _aimTarget;
         Vector3 _aimPoint;
 
-        /// <summary>Точка и рука последнего удара — слой обратной связи берёт их для искр и вибрации.</summary>
         public static Vector3 LastContactPoint;
         public static HandSide LastContactHand;
 
@@ -276,7 +264,7 @@ namespace DiceAndDimensions
             _targetRing.enabled = false;
         }
 
-        // ------------------------------------------------------------------ оружие
+        // оружие
 
         void OnWeaponContact(WeaponItem weapon, EnemyActor enemy, Vector3 point, bool strong)
         {
@@ -284,7 +272,7 @@ namespace DiceAndDimensions
             if (engine == null || weapon.Holder == null) return;
             var side = weapon.Holder.Side;
 
-            // Вне времени действия и без замаха удар не засчитывается — только глухое касание.
+            // Проверка замаха
             if (engine.Turns.Phase != TurnPhase.PlayerAction || !strong)
             {
                 Sfx.At("tap", point, 0.5f);
@@ -302,7 +290,7 @@ namespace DiceAndDimensions
             }
         }
 
-        // ------------------------------------------------------------------ кадр
+        // кадр
 
         void Update()
         {
@@ -321,7 +309,7 @@ namespace DiceAndDimensions
             UpdateRunes(engine);
         }
 
-        // ------------------------------------------------------------------ воин: жесты навыков
+        // воин: жесты навыков
 
         void UpdateFighter(CombatEngine engine)
         {
@@ -333,7 +321,7 @@ namespace DiceAndDimensions
             if (engine.Turns.Phase != TurnPhase.PlayerAction || Time.time < _nextSkillTime) return;
             float dt = Time.deltaTime;
 
-            // «Второе дыхание»: прижать кулак к груди.
+            // Второе дыхание
             bool atChest = false;
             foreach (var hand in new[] { _rig.Left, _rig.Right })
                 if (hand.Tracked && hand.GripHeld && Vector3.Distance(hand.Position, _rig.Chest + _rig.BodyForward * 0.1f) < 0.17f) atChest = true;
@@ -346,7 +334,7 @@ namespace DiceAndDimensions
                 return;
             }
 
-            // «Всплеск действий»: поднять оружие над головой.
+            // Всплеск действий
             bool raised = false;
             foreach (var hand in new[] { _rig.Left, _rig.Right })
                 if (hand.Tracked && _rig.HoldsWeapon(hand) && hand.Position.y > _rig.Head.position.y + 0.12f) raised = true;
@@ -359,7 +347,7 @@ namespace DiceAndDimensions
                 return;
             }
 
-            // «Адреналин»: удар кулаком о кулак.
+            // Адреналин
             if (fighter.IsUnlocked(FighterSkill.Adrenaline) && _rig.Left.Tracked && _rig.Right.Tracked &&
                 _rig.Left.GripHeld && _rig.Right.GripHeld &&
                 Vector3.Distance(_rig.Left.Position, _rig.Right.Position) < 0.13f &&
@@ -371,7 +359,6 @@ namespace DiceAndDimensions
             }
         }
 
-        /// <summary>Знаки на наруче: светятся, когда навык готов; пульсируют, пока действует; тёмные — потрачен.</summary>
         void UpdateRunes(CombatEngine engine)
         {
             var fighter = engine != null ? engine.Fighter : null;
@@ -390,7 +377,7 @@ namespace DiceAndDimensions
             }
         }
 
-        // ------------------------------------------------------------------ волшебник
+        // волшебник
 
         void UpdateWizard(CombatEngine engine)
         {
@@ -516,7 +503,6 @@ namespace DiceAndDimensions
 
         static float AreaRadius(SpellDef def) => Mathf.Max(0.5f, Game.Feet(def.SizeFeet));
 
-        /// <summary>Враг, ближайший к лучу прицеливания.</summary>
         static EnemyActor PickTarget(Vector3 origin, Vector3 direction, float maxAngle, float range)
         {
             EnemyActor best = null;
@@ -534,7 +520,6 @@ namespace DiceAndDimensions
             return best;
         }
 
-        /// <summary>Точка на полу, куда указывает рука; дальность ограничена комнатой.</summary>
         static Vector3 FloorPoint(Vector3 origin, Vector3 direction, float range)
         {
             float floor = Game.FloorY;
@@ -553,7 +538,7 @@ namespace DiceAndDimensions
             var room = Game.Room;
             if (room != null && !room.Contains(point))
             {
-                // Двигаем точку обратно к игроку, пока она не окажется в комнате.
+                // Коррекция цели
                 var start = origin;
                 start.y = floor;
                 for (int i = 1; i <= 10 && !room.Contains(point); i++) point = Vector3.Lerp(point, start, 0.15f);
@@ -621,7 +606,7 @@ namespace DiceAndDimensions
 
         void Cast(CombatEngine engine, Wizard wizard, GrimoireItem grimoire, SpellDef def, Hand hand)
         {
-            // «Стихийный выдох»: рука должна быть у рта.
+            // Стихийный выдох
             if (def.Id == SpellId.ElementalBreath && Vector3.Distance(hand.Position, _rig.Head.position + Vector3.down * 0.08f + _rig.Head.forward * 0.08f) > 0.25f)
             {
                 Fizzle(hand, false);
@@ -635,7 +620,7 @@ namespace DiceAndDimensions
             if (def.Kind == SpellKind.Area) targeting.Area = EnemiesInArea(def, hand, out center);
             else if (def.Kind == SpellKind.MultiAttack || def.Kind == SpellKind.AutoHit)
             {
-                // Ближайшие враги в пределах дальности.
+                // Ближайшие цели
                 var feet = _rig.FloorPosition;
                 float range = Mathf.Max(2.5f, Game.Feet(def.RangeFeet));
                 var sorted = new List<EnemyActor>();
@@ -648,7 +633,7 @@ namespace DiceAndDimensions
                 if (def.Kind == SpellKind.MultiAttack && area.Count > 0) targeting.Primary = area[0];
             }
 
-            // События заклинания показываются не сразу, а когда эффект долетит до цели.
+            // Отложенные эффекты
             Game.Bus.BeginCapture();
             var result = engine.CastSpell(def.Id, targeting);
             var events = Game.Bus.EndCapture();
@@ -666,7 +651,6 @@ namespace DiceAndDimensions
             else Vfx.After(delay, () => Game.Bus.Publish(events));
         }
 
-        /// <summary>Заклинание «шипит» и гаснет в руке.</summary>
         void Fizzle(Hand hand, bool noSlot)
         {
             Sfx.At("fizzle", hand.Position, noSlot ? 1f : 0.5f);
@@ -708,7 +692,6 @@ namespace DiceAndDimensions
             }
         }
 
-        /// <summary>Показывает заклинание в комнате. Возвращает задержку до момента, когда эффект достигает цели.</summary>
         float PlaySpellVisual(SpellDef def, SpellCastResult result, Hand hand, DamageType element, Vector3 center)
         {
             var from = hand.Position;
@@ -792,7 +775,7 @@ namespace DiceAndDimensions
                     return 0.1f;
                 default:
                 {
-                    // Заклинания по области: бусина летит в точку и взрывается.
+                    // Взрыв по области
                     var to = center + Vector3.up * 0.8f;
                     float radius = AreaRadius(def);
                     float time = Vector3.Distance(from, to) / 8f;
@@ -807,13 +790,13 @@ namespace DiceAndDimensions
             }
         }
 
-        // ------------------------------------------------------------------ реакции в ход противников
+        // реакции в ход противников
 
         void UpdateReactions(CombatEngine engine, Wizard wizard, Hand castHand)
         {
             if (wizard.ReactionUsedThisRound) return;
 
-            // «Контрзаклинание»: направить руку на творящего заклинание врага и сжать кулак.
+            // Контрзаклинание
             if (wizard.Knows(SpellId.Counterspell))
             {
                 foreach (var hand in new[] { _rig.Left, _rig.Right })
@@ -835,7 +818,7 @@ namespace DiceAndDimensions
                 }
             }
 
-            // «Щит»: открытая ладонь вперёд, пальцами вверх.
+            // Жест щита
             if (!wizard.Knows(SpellId.Shield) || wizard.Has(StatusKind.ShieldSpell)) return;
             bool gesture = false;
             Hand gestureHand = null;

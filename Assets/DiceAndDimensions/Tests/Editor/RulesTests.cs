@@ -3,11 +3,6 @@ using NUnit.Framework;
 
 namespace DiceAndDimensions.Rules.Tests
 {
-    /// <summary>
-    /// Юнит-тесты движка правил (GDD, раздел 10): движок ничего не знает о VR и сцене,
-    /// поэтому проверяется по числам отдельно от ощущения боя.
-    /// Запуск в Unity: Window → General → Test Runner → EditMode.
-    /// </summary>
     public class RulesTests
     {
         [Test]
@@ -63,13 +58,12 @@ namespace DiceAndDimensions.Rules.Tests
             return engine;
         }
 
-        /// <summary>Доводит время действия до конца: начинается ход противников.</summary>
         static void RunOutTimer(CombatEngine engine)
         {
             engine.Tick(TurnManager.ActionWindowSeconds + 0.01f);
         }
 
-        // ---------------------------------------------------------------- кости и формулы
+        // кости и формулы
 
         [Test]
         public void AbilityModifier_FollowsDndFormula()
@@ -103,12 +97,12 @@ namespace DiceAndDimensions.Rules.Tests
             Assert.AreEqual(3, FighterAt(5).ProficiencyBonus);
         }
 
-        // ---------------------------------------------------------------- воин
+        // воин
 
         [Test]
         public void Fighter_StartsWith13HitPoints()
         {
-            // 10 + модификатор Силы (16 → +3).
+            // Модификатор Силы
             Assert.AreEqual(13, new Fighter(FighterLoadout.Light).Hp.Max);
         }
 
@@ -118,7 +112,7 @@ namespace DiceAndDimensions.Rules.Tests
             for (int seed = 0; seed < 50; seed++)
             {
                 var fighter = FighterAt(5, FighterLoadout.Light, seed);
-                // 13 + 4 × (1к10 + 3): от 29 до 65.
+                // Диапазон хитов
                 Assert.That(fighter.Hp.Max, Is.InRange(13 + 4 * 4, 13 + 4 * 13));
                 Assert.AreEqual(fighter.Hp.Max, fighter.Hp.Current);
             }
@@ -136,7 +130,7 @@ namespace DiceAndDimensions.Rules.Tests
         [Test]
         public void ShieldBlock_AddsTwoArmorClass_OnlyWithShield()
         {
-            // Скелет: +4 к атаке. Бросок 13 → 17: пробивает КД 16, но не КД 18 с блоком.
+            // Пробитие брони
             foreach (var loadout in new[] { FighterLoadout.MediumSwordAndShield, FighterLoadout.MediumGreatsword })
             {
                 var rng = new ScriptedRandom();
@@ -178,7 +172,7 @@ namespace DiceAndDimensions.Rules.Tests
         [Test]
         public void SuperiorCritical_Is15PercentAtLevel5_And5PercentBefore()
         {
-            // GDD, раздел 10: критическое попадание на 18–20 срабатывает с вероятностью 15%.
+            // Критический диапазон
             Assert.AreEqual(0.15, CriticalRate(5), 0.01);
             Assert.AreEqual(0.05, CriticalRate(4), 0.01);
         }
@@ -205,7 +199,7 @@ namespace DiceAndDimensions.Rules.Tests
         [Test]
         public void SecondWind_Level5_HealsFifteenAndHalfOnAverage()
         {
-            // GDD, раздел 10: «Второе дыхание» 5-го уровня в среднем восстанавливает 15,5 хита.
+            // Среднее лечение
             var fighter = FighterAt(5);
             Assert.AreEqual(15.5, fighter.SecondWindHealing.Average, 0.0001);
 
@@ -280,7 +274,7 @@ namespace DiceAndDimensions.Rules.Tests
             Assert.AreEqual(7, fighter.Hp.Temporary);
             Assert.AreEqual(SkillState.Active, fighter.GetSkillState(FighterSkill.Adrenaline));
 
-            // Чтобы таймер хода не мешал, останавливаем бой и крутим только реальное время.
+            // Остановка таймера
             engine.StopCombat();
             engine.Tick(119f);
             Assert.AreEqual(7, fighter.Hp.Temporary);
@@ -289,7 +283,7 @@ namespace DiceAndDimensions.Rules.Tests
             Assert.IsTrue(log.Contains(CombatEventType.TemporaryHitPointsLost));
             Assert.AreEqual(SkillState.Spent, fighter.GetSkillState(FighterSkill.Adrenaline));
 
-            // Перезарядка в 1 минуту начинается только после окончания эффекта.
+            // Начало перезарядки
             engine.Tick(59f);
             Assert.AreEqual(SkillState.Spent, fighter.GetSkillState(FighterSkill.Adrenaline));
             engine.Tick(2f);
@@ -361,7 +355,7 @@ namespace DiceAndDimensions.Rules.Tests
             Assert.AreEqual(4 + 4 + 3, result.Damage, "кости урона бросаются дважды, модификатор — один раз");
         }
 
-        // ---------------------------------------------------------------- события и пороги
+        // события и пороги
 
         [Test]
         public void EnemyConditionEvents_FireAtHalfQuarterAndZero()
@@ -371,7 +365,7 @@ namespace DiceAndDimensions.Rules.Tests
             var wight = engine.AddMonster(Bestiary.Get(MonsterId.Wight)); // КД 14, 45 хитов
             engine.BeginPlayerTurn();
 
-            // Двуручный меч, каждый удар: к20=15 (попадание), 2к6 = 6+6, +3 → 15 урона.
+            // Двуручный меч
             rng.Enqueue(15, 6, 6);
             engine.PlayerWeaponAttack(Weapons.Greatsword, wight); // 30/45
             Assert.IsFalse(log.Contains(CombatEventType.EnemyWounded));
@@ -418,7 +412,7 @@ namespace DiceAndDimensions.Rules.Tests
 
             rng.Enqueue(15, 6, 6); // 15 урона → 7/22
             engine.PlayerWeaponAttack(Weapons.Greatsword, zombie);
-            rng.Enqueue(15, 2, 2, 20); // 7 урона, спасбросок 20 + 3 против Сл 12 → устоял
+            rng.Enqueue(15, 2, 2, 20); // Успешный спасбросок
             engine.PlayerWeaponAttack(Weapons.Greatsword, zombie);
 
             Assert.IsTrue(zombie.IsAlive);
@@ -426,7 +420,7 @@ namespace DiceAndDimensions.Rules.Tests
             Assert.IsTrue(log.Contains(CombatEventType.EnemyRoseAgain));
         }
 
-        // ---------------------------------------------------------------- ходы
+        // ходы
 
         [Test]
         public void ActionWindow_LastsSixSeconds_ThenEnemyTurn_ThenTimerRenews()
@@ -457,7 +451,7 @@ namespace DiceAndDimensions.Rules.Tests
             Assert.AreEqual(AttackDenied.WrongPhase, engine.MonsterAttack(skeleton, skeleton.Def.MeleeAttack, false).Denied);
         }
 
-        // ---------------------------------------------------------------- спасброски от смерти
+        // спасброски от смерти
 
         static CombatEngine DownedPlayer(ScriptedRandom rng, out CombatEventList log)
         {
@@ -514,7 +508,7 @@ namespace DiceAndDimensions.Rules.Tests
             Assert.AreEqual(1, engine.Player.Hp.Current);
         }
 
-        // ---------------------------------------------------------------- волшебник
+        // волшебник
 
         [Test]
         public void Wizard_BaseNumbers()
@@ -658,10 +652,10 @@ namespace DiceAndDimensions.Rules.Tests
             var wizard = WizardAt(3, SpellId.Fireball);
             var engine = Engine(wizard, rng, out var log);
             var ogre = engine.AddMonster(Bestiary.Get(MonsterId.OgreZombie)); // Ловкость −2
-            var wight = engine.AddMonster(Bestiary.Get(MonsterId.Wight));     // Ловкость +2
+            var wight = engine.AddMonster(Bestiary.Get(MonsterId.Wight)); // Ловкость +2
             engine.BeginPlayerTurn();
 
-            // 8к6 = 32; огр: 5 − 2 = 3 против Сл 13 → провал; умертвие: 15 + 2 = 17 → успех.
+            // Урон по области
             rng.Enqueue(4, 4, 4, 4, 4, 4, 4, 4, 5, 15);
             var result = engine.CastSpell(SpellId.Fireball, new SpellTargeting { Area = new List<Monster> { ogre, wight } });
 
@@ -709,10 +703,10 @@ namespace DiceAndDimensions.Rules.Tests
             Assert.AreEqual(CounterspellOutcome.Success, engine.TryCounterspell(boss, Bestiary.WitheringRay));
             Assert.IsTrue(log.Contains(CombatEventType.SpellCountered));
 
-            // Вторая реакция в том же раунде недоступна.
+            // Повторная реакция
             Assert.AreEqual(CounterspellOutcome.Unavailable, engine.TryCounterspell(boss, Bestiary.WitheringRay));
 
-            // 4-й круг: проверка Интеллекта против Сл 14. Бросок 5 + 3 = 8 → не удалось.
+            // Проверка Интеллекта
             engine.FinishEnemyTurn();
             RunOutTimer(engine);
             rng.Enqueue(5);
@@ -769,7 +763,7 @@ namespace DiceAndDimensions.Rules.Tests
             RunOutTimer(engine);
             engine.FinishEnemyTurn();
 
-            // Преимущество: броски 3 и 17 → берётся 17; 17 + 5 = 22 против КД 14.
+            // Преимущество
             rng.Enqueue(3, 17, 5);
             var result = engine.CastSpell(SpellId.FireBolt, new SpellTargeting { Primary = wight });
             Assert.IsTrue(result.Outcomes[0].Hit);
@@ -785,7 +779,7 @@ namespace DiceAndDimensions.Rules.Tests
             var skeleton = engine.AddMonster(Bestiary.Get(MonsterId.Wight)); // Сила +2
 
             engine.BeginPlayerTurn();
-            rng.Enqueue(2, 3, 3); // спасбросок 2 + 2 = 4 → провал; 2к6 = 6
+            rng.Enqueue(2, 3, 3); // Провал спасброска
             var result = engine.CastSpell(SpellId.StoneHand, new SpellTargeting { Primary = skeleton });
             Assert.IsTrue(result.Outcomes[0].Restrained);
             Assert.IsTrue(skeleton.Has(StatusKind.Restrained));
@@ -808,7 +802,7 @@ namespace DiceAndDimensions.Rules.Tests
             var ogre = engine.AddMonster(Bestiary.Get(MonsterId.OgreZombie));
 
             engine.BeginPlayerTurn();
-            rng.Enqueue(2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3); // 10к4 = 20; спасбросок 3 − 2 → провал
+            rng.Enqueue(2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3); // Провал спасброска
             engine.CastSpell(SpellId.AcidBomb, new SpellTargeting { Area = new List<Monster> { ogre } });
             Assert.AreEqual(65, ogre.Hp.Current);
             Assert.IsTrue(ogre.Has(StatusKind.AcidBurn));
@@ -832,7 +826,7 @@ namespace DiceAndDimensions.Rules.Tests
             engine.CastSpell(SpellId.BladeWard, null);
             RunOutTimer(engine);
 
-            rng.Enqueue(15, 4); // 1к6 + 2 = 6 → половина 3
+            rng.Enqueue(15, 4); // Половина урона
             engine.MonsterAttack(skeleton, skeleton.Def.MeleeAttack, false);
             Assert.AreEqual(8 - 3, wizard.Hp.Current);
         }
@@ -850,7 +844,7 @@ namespace DiceAndDimensions.Rules.Tests
             Assert.AreEqual(CastStatus.ActionAlreadyUsed, engine.CastSpell(SpellId.FireBolt, new SpellTargeting { Primary = ogre }).Status);
         }
 
-        // ---------------------------------------------------------------- кампания и бестиарий
+        // кампания и бестиарий
 
         [Test]
         public void Campaign_HasFiveStages_BossOnlyAtTheEnd_AndWavesFitTheRoom()
@@ -895,7 +889,7 @@ namespace DiceAndDimensions.Rules.Tests
         [Test]
         public void FullStage_CanBePlayedThroughByTheEngine()
         {
-            // Автоматический прогон первого этапа: движок работает без сцены и VR.
+            // Первый этап
             var rng = new SeededRandom(12345);
             var fighter = new Fighter(FighterLoadout.MediumSwordAndShield);
             var engine = Engine(fighter, rng, out _);

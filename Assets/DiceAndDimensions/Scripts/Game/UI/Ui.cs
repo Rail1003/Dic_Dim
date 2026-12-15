@@ -6,7 +6,6 @@ using UnityEngine;
 
 namespace DiceAndDimensions
 {
-    /// <summary>Указатель меню: луч от руки (нажатие курком) и палец виртуальной руки (нажатие касанием).</summary>
     public sealed class UiPointer : MonoBehaviour
     {
         static readonly RaycastHit[] Hits = new RaycastHit[16];
@@ -44,7 +43,7 @@ namespace DiceAndDimensions
 
         void UpdateHand(Hand hand, int index)
         {
-            // Палец: кончик указательного пальца касается кнопки.
+            // Касание кнопки
             var tip = hand.Position + hand.Rotation * new Vector3(0f, -0.12f, 0.03f);
             UiButton poked = null;
             foreach (var panel in UiPanel.Open)
@@ -95,10 +94,6 @@ namespace DiceAndDimensions
         }
     }
 
-    /// <summary>
-    /// Таймер времени действия (GDD, разделы 3 и 4): единственный отсчёт, который видит игрок.
-    /// Он показывает время, а не боевую математику.
-    /// </summary>
     public sealed class TurnTimerView : MonoBehaviour
     {
         const int Segments = 48;
@@ -125,7 +120,7 @@ namespace DiceAndDimensions
         void LateUpdate()
         {
             var head = Game.Platform.Head;
-            // Таймер держится перед игроком чуть ниже линии взгляда и плавно следует за поворотом головы.
+            // Положение таймера
             float headYaw = head.eulerAngles.y;
             if (Mathf.Abs(Mathf.DeltaAngle(_yaw, headYaw)) > 35f) _yaw = Mathf.LerpAngle(_yaw, headYaw, Time.unscaledDeltaTime * 3f);
             var rotation = Quaternion.Euler(0f, _yaw, 0f);
@@ -177,11 +172,6 @@ namespace DiceAndDimensions
         }
     }
 
-    /// <summary>
-    /// Дебаг-оверлей (GDD, раздел 2): все броски, урон и хиты в цифрах. Виден только в редакторе
-    /// и в сборке разработчика (Development Build); в релизной сборке отключён.
-    /// Включается удержанием второй кнопки левого контроллера (Y) или клавишей F1.
-    /// </summary>
     public sealed class DebugOverlay : MonoBehaviour
     {
         readonly List<string> _lines = new List<string>();
@@ -269,7 +259,7 @@ namespace DiceAndDimensions
             _roomMarkers.Clear();
             if (!visible || Game.Spawns == null) return;
 
-            // Отладочная визуализация точек появления у дверей, углов и мебели.
+            // Отладка появления
             foreach (var point in Game.Spawns.Points)
             {
                 Color color;

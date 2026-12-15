@@ -8,12 +8,6 @@ using UnityEngine.XR.OpenXR;
 
 namespace DiceAndDimensions.EditorTools
 {
-    /// <summary>
-    /// Перевод проекта на запуск с ПК в Quest 3 через Meta Quest Link (кабель или Air Link):
-    /// платформа Windows, OpenXR с Meta XR Feature, без XR Simulation, графика без HDR,
-    /// чтобы passthrough был виден. Запускается один раз автоматически и вручную из меню.
-    /// Сборка под Android при этом не ломается — её настройки не трогаются.
-    /// </summary>
     [InitializeOnLoad]
     public static class PcLinkSetup
     {
@@ -48,7 +42,7 @@ namespace DiceAndDimensions.EditorTools
                 return;
             }
 
-            // Переключение платформы — последним: после него Unity перезагружает скрипты.
+            // Платформа последней
             if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.StandaloneWindows64)
             {
                 report.Append("— платформа переключается на Windows (это займёт время: Unity переимпортирует ассеты)\n");
@@ -67,10 +61,6 @@ namespace DiceAndDimensions.EditorTools
             "Settings → Beta → Developer Runtime Features: включить Passthrough over Meta Quest Link и Spatial Data over Meta Quest Link. " +
             "Затем подключить Quest 3 через Link и нажать Play в сцене Assets/DiceAndDimensions/Scenes/DiceAndDimensions.unity.";
 
-        /// <summary>
-        /// На ПК (и в Play Mode редактора, который берёт настройки Standalone) должен стартовать OpenXR.
-        /// XR Simulation из шаблона стоял первым и перехватывал запуск — убираем его.
-        /// </summary>
         static void ConfigureLoaders(System.Text.StringBuilder report)
         {
             var general = XRGeneralSettingsPerBuildTarget.XRGeneralSettingsForBuildTarget(BuildTargetGroup.Standalone);
@@ -106,11 +96,10 @@ namespace DiceAndDimensions.EditorTools
                 string ns = type.Namespace ?? "";
                 bool want;
 
-                if (type.FullName == "Meta.XR.MetaXRFeature") want = true; // OVRPlugin поверх OpenXR: камера, контроллеры, passthrough, MRUK
+                if (type.FullName == "Meta.XR.MetaXRFeature") want = true; // OVRPlugin
                 else if (type.Name == "OculusTouchControllerProfile" || type.Name == "MetaQuestTouchPlusControllerProfile" ||
                          type.Name == "MetaQuestTouchProControllerProfile") want = true;
-                // Провайдеры AR Foundation (Unity OpenXR: Meta и Android XR) игре не нужны и на ПК
-                // дублировали бы passthrough и данные сцены, которые ведёт Meta XR SDK.
+                // Провайдеры AR
                 else if (ns.StartsWith("UnityEngine.XR.OpenXR.Features.Meta") || ns.StartsWith("UnityEngine.XR.OpenXR.Features.Android")) want = false;
                 else continue;
 
@@ -128,16 +117,15 @@ namespace DiceAndDimensions.EditorTools
 
         static void ConfigureGraphics(System.Text.StringBuilder report)
         {
-            // Через Link приложение рендерится на ПК, а D3D11 — рекомендованный Meta графический API для Link.
+            // Link через D3D11
             PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.StandaloneWindows64, false);
             PlayerSettings.SetGraphicsAPIs(BuildTarget.StandaloneWindows64, new[] { GraphicsDeviceType.Direct3D11 });
-            // Пока надет шлем, окно на ПК без фокуса — игра не должна вставать на паузу.
+            // Фоновый режим
             PlayerSettings.runInBackground = true;
             PlayerSettings.visibleInBackground = true;
             report.Append("— графика: Direct3D 11, работа в фоне включена\n");
 
-            // Уровень качества для ПК — тот же, что для Quest: без HDR, иначе альфа кадра теряется
-            // и вместо комнаты (passthrough) видна чернота. Прежний уровень «Ultra» ссылался на удалённый ассет URP.
+            // Качество Quest
             var asset = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/QualitySettings.asset");
             if (asset.Length == 0) return;
             var serialized = new SerializedObject(asset[0]);

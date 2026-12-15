@@ -7,10 +7,6 @@ using UnityEngine;
 
 namespace DiceAndDimensions.EditorTools
 {
-    /// <summary>
-    /// Подготовка проекта: материалы, ассет со ссылками, игровая сцена с OVRCameraRig и её место в сборке.
-    /// Запускается один раз автоматически, если сцены ещё нет, и вручную из меню «Dice &amp; Dimensions».
-    /// </summary>
     [InitializeOnLoad]
     public static class DiceAndDimensionsSetup
     {
@@ -68,7 +64,7 @@ namespace DiceAndDimensions.EditorTools
             AssetDatabase.CreateFolder(parent, Path.GetFileName(path));
         }
 
-        // ------------------------------------------------------------------ материалы и ассет со ссылками
+        // Материалы
 
         static Shader Find(params string[] names)
         {
@@ -122,7 +118,7 @@ namespace DiceAndDimensions.EditorTools
                 AssetDatabase.CreateAsset(assets, AssetsPath);
             }
 
-            // Непрозрачные объекты — шейдером Depth API: настоящая мебель закрывает врагов.
+            // Окклюзия
             var occlusionLit = Find("EnvironmentDepth/OcclusionLit", "Universal Render Pipeline/Simple Lit", "Universal Render Pipeline/Lit");
             var lit = Find("Universal Render Pipeline/Lit", "Universal Render Pipeline/Simple Lit");
             var unlit = Find("Universal Render Pipeline/Unlit", "Sprites/Default");
@@ -142,7 +138,6 @@ namespace DiceAndDimensions.EditorTools
             return assets;
         }
 
-        /// <summary>Если в проекте есть модель орка из сцены Testing, она становится огром-зомби.</summary>
         static void AssignOrcModel(GameAssets assets)
         {
             if (assets.FindModel(MonsterId.OgreZombie) != null) return;
@@ -157,13 +152,13 @@ namespace DiceAndDimensions.EditorTools
             assets.EnemyModels = models.ToArray();
         }
 
-        // ------------------------------------------------------------------ сцена
+        // сцена
 
         static void CreateScene()
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
 
-            // Камера Meta: MRUK требует OVRCameraRig.
+            // Камера MRUK
             var rig = new GameObject("OVRCameraRig");
             EditorSceneManager.MoveGameObjectToScene(rig, scene);
             rig.AddComponent<OVRCameraRig>();
@@ -191,7 +186,6 @@ namespace DiceAndDimensions.EditorTools
             EditorSceneManager.CloseScene(scene, true);
         }
 
-        /// <summary>Игровая сцена — первая в сборке; сцены шаблона остаются в списке, но выключены.</summary>
         static void AddSceneToBuild()
         {
             var scenes = new List<EditorBuildSettingsScene> { new EditorBuildSettingsScene(ScenePath, true) };

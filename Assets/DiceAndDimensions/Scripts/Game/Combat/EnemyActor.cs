@@ -6,11 +6,6 @@ using UnityEngine.AI;
 
 namespace DiceAndDimensions
 {
-    /// <summary>
-    /// Противник в комнате. Числа живут в <see cref="Rules.Monster"/>; здесь — только то, что игрок
-    /// видит: появление, движение, замах, раны, гибель (GDD, разделы 3, 5 и 6).
-    /// Внешность задаётся в GameAssets.EnemyModels; для неполных анимаций модель дополнительно двигает кости.
-    /// </summary>
     public sealed class EnemyActor : MonoBehaviour
     {
         public Monster Monster { get; private set; }
@@ -23,11 +18,9 @@ namespace DiceAndDimensions
         public bool CastInterrupted { get; set; }
         public SpawnPoint SpawnedAt { get; private set; }
 
-        /// <summary>Можно ли бить и выбирать целью.</summary>
         public bool Targetable => Monster != null && Monster.IsAlive && Emerged && !_dying;
         public Vector3 Center => transform.position + Vector3.up * Height * 0.55f;
         public Vector3 HeadPosition => transform.position + Vector3.up * Height * 0.9f;
-        /// <summary>Дистанция, с которой достаёт рукопашная атака.</summary>
         public float Reach => 0.75f + Height * 0.25f;
 
         Transform _model, _armRight, _armLeft, _legLeft, _legRight, _torso;
@@ -48,7 +41,7 @@ namespace DiceAndDimensions
         bool _moving, _dying, _wounded, _nearDeath;
         float _eyeGlow = 1f;
 
-        // ------------------------------------------------------------------ создание
+        // создание
 
         public static EnemyActor Create(Monster monster)
         {
@@ -94,7 +87,7 @@ namespace DiceAndDimensions
             collider.radius = (0.2f + 0.08f * bulk) * width;
             collider.center = new Vector3(0f, Height * 0.5f, 0f);
 
-            // Тень-пятно под ногами помогает «поставить» врага на настоящий пол.
+            // Контактная тень
             _shadow = Prim.Cylinder("Shadow", transform, Vector3.up * 0.006f, (0.56f * bulk + 0.22f) * width,
                 0.002f, Mat.Transparent(new Color(0f, 0f, 0f, 0.32f)));
 
@@ -215,9 +208,8 @@ namespace DiceAndDimensions
             Game.Enemies.Remove(this);
         }
 
-        // ------------------------------------------------------------------ появление
+        // появление
 
-        /// <summary>Появление из точки комнаты: дверь заполняется тьмой, в углу сгущается тень, пол трескается…</summary>
         public IEnumerator Emerge(SpawnPoint point)
         {
             SpawnedAt = point;
@@ -226,7 +218,7 @@ namespace DiceAndDimensions
             var facing = point.Facing;
             var look = Quaternion.LookRotation(facing, Vector3.up);
 
-            // Звук заранее подсказывает направление.
+            // Звук появления
             Sfx.At(point.Kind == SpawnKind.Furniture ? "scrape" : point.Kind == SpawnKind.Floor ? "stone" : "steps", point.Origin, 1f);
 
             switch (point.Kind)
@@ -283,9 +275,8 @@ namespace DiceAndDimensions
             if (Def.Role == MonsterRole.Boss) Sfx.At("boss", HeadPosition, 1f);
         }
 
-        // ------------------------------------------------------------------ движение
+        // движение
 
-        /// <summary>Идёт к точке по навигационной сетке комнаты, не дальше запаса хода.</summary>
         public IEnumerator MoveTo(Vector3 destination, float budget, float speed)
         {
             if (_dying) yield break;
@@ -335,9 +326,8 @@ namespace DiceAndDimensions
             Sfx.At("cast", Center, 0.8f, 0.6f);
         }
 
-        // ------------------------------------------------------------------ атака и заклинания
+        // атака и заклинания
 
-        /// <summary>Заметный замах: игрок видит угрозу заранее и может подставить щит.</summary>
         public IEnumerator WindUp(float seconds)
         {
             Sfx.At("windup", Center, 0.7f);
@@ -354,7 +344,6 @@ namespace DiceAndDimensions
                 StartCoroutine(ReturnToIdleAfterAttack(seconds));
         }
 
-        /// <summary>Сотворение заклинания: в это время его можно прервать «Контрзаклинанием».</summary>
         public IEnumerator CastWindUp(MonsterSpellDef spell, float seconds)
         {
             IsCasting = true;
@@ -391,7 +380,7 @@ namespace DiceAndDimensions
 
         public Color SpellColor => _eyeColor;
 
-        // ------------------------------------------------------------------ реакции на события
+        // реакции на события
 
         bool HasState(string state)
         {
@@ -413,13 +402,11 @@ namespace DiceAndDimensions
             if (!_dying && !_moving && !IsCasting && _windup <= 0f) PlayState(_asset?.IdleState);
         }
 
-        /// <summary>Враг вздрагивает и отшатывается.</summary>
         public void Flinch(float strength = 1f)
         {
             _flinch = Mathf.Max(_flinch, strength);
         }
 
-        /// <summary>Враг парирует удар или частично уворачивается от заклинания.</summary>
         public void Parry()
         {
             _dodge = 1f;
@@ -429,7 +416,7 @@ namespace DiceAndDimensions
         {
             _wounded = true;
             Darken(0.75f);
-            // Броня трескается, у нежити осыпаются кости.
+            // Повреждение брони
             Vfx.Sparks(Center, Def.Undead ? new Color(0.9f, 0.88f, 0.8f, 1f) : new Color(0.5f, 0.05f, 0.05f, 1f), 7, 1.4f, 0.04f);
         }
 
@@ -455,7 +442,6 @@ namespace DiceAndDimensions
             }
         }
 
-        /// <summary>Зомби упал, но поднялся («Стойкость нежити»).</summary>
         public void RiseAgain()
         {
             StartCoroutine(RiseRoutine());
@@ -525,7 +511,6 @@ namespace DiceAndDimensions
             if (!_dying) Darken(_nearDeath ? 0.5f : _wounded ? 0.75f : 1f);
         }
 
-        /// <summary>Враг рассыпается и растворяется в тени, из которой вышел.</summary>
         public void Die()
         {
             if (_dying) return;
@@ -562,7 +547,7 @@ namespace DiceAndDimensions
             Destroy(gameObject);
         }
 
-        // ------------------------------------------------------------------ анимация из кода
+        // анимация из кода
 
         void Update()
         {
@@ -578,7 +563,7 @@ namespace DiceAndDimensions
             if (_eyes != null) Mat.SetEmission(_eyes, _eyeColor * (2f * _eyeGlow));
             if ((!Emerged && !_moving) || _rising || (_asset != null && _visualRig == null)) return;
 
-            // Корпус: покачивание, отшатывание от удара, шаткость при смерти.
+            // Движение корпуса
             float limp = _wounded && _moving ? Mathf.Abs(Mathf.Sin(_walk * 0.5f)) * 0.06f : 0f;
             float bob = _moving ? Mathf.Abs(Mathf.Sin(_walk)) * 0.03f : Mathf.Sin(_sway * 1.5f) * 0.008f;
             float stagger = _nearDeath ? Mathf.Sin(_sway * 2.3f) * 9f : 0f;
@@ -596,7 +581,7 @@ namespace DiceAndDimensions
                 _legRight.localRotation = Quaternion.Euler(-swing * (_wounded ? 0.4f : 1f), 0f, 0f);
             }
 
-            // Правая рука: замах назад-вверх и резкий удар вниз.
+            // Замах
             float arm = _moving ? Mathf.Sin(_walk) * 18f : 0f;
             float raised = -155f * _windup + 45f * _strike - 120f * _castPose - 70f * _dodge;
             _armRight.localRotation = Quaternion.Euler(raised - arm, 0f, 0f);
@@ -613,10 +598,6 @@ namespace DiceAndDimensions
         }
     }
 
-    /// <summary>
-    /// Навигационная сетка по полу комнаты с учётом мебели (GDD, раздел 5):
-    /// враги обходят настоящий диван, а не проходят сквозь него.
-    /// </summary>
     public static class RoomNavigation
     {
         static NavMeshDataInstance _instance;
@@ -677,7 +658,6 @@ namespace DiceAndDimensions
             Built = false;
         }
 
-        /// <summary>Путь по сетке; если сетки нет или путь не найден — прямая.</summary>
         public static Vector3[] Path(Vector3 from, Vector3 to)
         {
             if (Built && NavMesh.SamplePosition(from, out var start, 0.6f, NavMesh.AllAreas) &&
@@ -689,7 +669,6 @@ namespace DiceAndDimensions
             return new[] { from, to };
         }
 
-        /// <summary>Ближайшая проходимая точка.</summary>
         public static Vector3 Snap(Vector3 position)
         {
             if (Built && NavMesh.SamplePosition(position, out var hit, 1f, NavMesh.AllAreas)) return hit.position;

@@ -3,11 +3,6 @@ using UnityEngine;
 
 namespace DiceAndDimensions
 {
-    /// <summary>
-    /// Слой обратной связи (GDD, раздел 3, «Таблица событий и отклика»): переводит события движка
-    /// правил в то, что игрок видит, слышит и чувствует. Цифр здесь нет — каждому числовому порогу
-    /// соответствует однозначный сигнал.
-    /// </summary>
     public sealed class FeedbackDirector : MonoBehaviour
     {
         static readonly Color BoneColor = new Color(0.95f, 0.93f, 0.85f, 1f);
@@ -37,13 +32,13 @@ namespace DiceAndDimensions
             bool down = engine.Turns.Phase == TurnPhase.DeathSaves;
             bool wounded = player.IsBadlyWounded;
 
-            // Игрок тяжело ранен: пульсирующая виньетка, стук сердца, приглушённый звук окружения.
+            // Тяжёлое ранение
             if (effects != null) effects.SetWounded(wounded ? 1f : 0f);
             if (down) Sfx.Heartbeat(1f, 0.75f + 0.15f * (engine.DeathSaveSuccesses - engine.DeathSaveFailures));
             else Sfx.Heartbeat(wounded ? 0.9f : 0f, 1.25f);
             Sfx.Muffle(down ? 1f : wounded ? 0.6f : 0f);
 
-            // Временные хиты: мерцающая аура вокруг рук.
+            // Временные хиты
             bool aura = player.Hp.Temporary > 0;
             var auraColor = player is Fighter ? new Color(1f, 0.45f, 0.15f) : new Color(0.45f, 0.2f, 0.7f);
             if (player.Has(StatusKind.BladeWard) || player.Has(StatusKind.ShieldSpell))
@@ -65,7 +60,7 @@ namespace DiceAndDimensions
 
             switch (e.Type)
             {
-                // Клинок «входит» в цель, враг вздрагивает и отшатывается, плотный звук, короткая отдача.
+                // Попадание
                 case CombatEventType.AttackHit:
                 {
                     var point = HitPoint(targetActor, weapon);
@@ -77,7 +72,7 @@ namespace DiceAndDimensions
                     break;
                 }
 
-                // Оружие отскакивает от брони или щита врага, враг парирует; звон металла, слабый глухой толчок.
+                // Парирование
                 case CombatEventType.AttackMiss:
                 {
                     var point = HitPoint(targetActor, weapon);
@@ -88,7 +83,7 @@ namespace DiceAndDimensions
                     break;
                 }
 
-                // Короткое замедление времени, вспышка, усиленный звук и самая сильная вибрация.
+                // Критическое попадание
                 case CombatEventType.AttackCritical:
                 {
                     var point = HitPoint(targetActor, weapon);
@@ -122,7 +117,7 @@ namespace DiceAndDimensions
                     }
                     break;
 
-                // Враг частично уворачивается или закрывается, эффект на нём заметно слабее.
+                // Уклонение
                 case CombatEventType.EnemySaveSucceeded:
                     if (targetActor != null)
                     {
@@ -187,7 +182,7 @@ namespace DiceAndDimensions
                     Sfx.Flat("fizzle", 0.4f);
                     break;
 
-                // Удар со звоном соскальзывает с доспеха, искры — игрок понимает, что броня держит.
+                // Рикошет
                 case CombatEventType.EnemyAttackDeflected:
                 {
                     var point = AttackPoint(sourceActor, rig);
@@ -197,7 +192,7 @@ namespace DiceAndDimensions
                     break;
                 }
 
-                // Поднятый навстречу удару щит: удар со звоном уходит в щит, короткий толчок в контроллер.
+                // Блок щитом
                 case CombatEventType.ShieldBlock:
                 {
                     var shield = rig != null ? rig.HeldShield : null;
@@ -208,7 +203,7 @@ namespace DiceAndDimensions
                     break;
                 }
 
-                // Красная вспышка по краю поля зрения со стороны удара, толчок в контроллер, звук удара.
+                // Направление урона
                 case CombatEventType.PlayerDamaged:
                 {
                     var from = sourceActor != null ? sourceActor.Center : (rig != null ? rig.Head.position + rig.Head.forward : Vector3.zero);
@@ -223,7 +218,7 @@ namespace DiceAndDimensions
                     Sfx.Flat("deflect", 0.5f);
                     break;
 
-                // Тёплое свечение по рукам, виньетка ослабевает, сердцебиение успокаивается.
+                // Лечение
                 case CombatEventType.PlayerHealed:
                 case CombatEventType.PlayerRevived:
                     if (effects != null) effects.HealGlow();
@@ -239,7 +234,7 @@ namespace DiceAndDimensions
                     Sfx.Flat("aura");
                     break;
 
-                // Когда временные хиты кончаются — короткий «треск» ауры.
+                // Угасание ауры
                 case CombatEventType.TemporaryHitPointsLost:
                     Sfx.Flat("crack");
                     Game.VibrateBoth(0.3f, 0.06f);
@@ -248,7 +243,7 @@ namespace DiceAndDimensions
                 case CombatEventType.SpellCast:
                     if (e.Spell == SpellId.Shield && rig != null)
                     {
-                        // Перед игроком вспыхивает прозрачная плоскость.
+                        // Магический щит
                         var position = rig.Head.position + Vector3.ProjectOnPlane(rig.Head.forward, Vector3.up).normalized * 0.55f + Vector3.down * 0.15f;
                         Vfx.Burst(position, new Color(0.5f, 0.8f, 1f, 0.5f), 0.45f, 0.6f);
                         Sfx.Flat("aura");
@@ -282,7 +277,7 @@ namespace DiceAndDimensions
                     Game.VibrateBoth(0.6f, 0.2f);
                     break;
 
-                // Удары сердца то крепнут, то затухают.
+                // Сердцебиение
                 case CombatEventType.DeathSaveSuccess:
                     Sfx.Flat("heartbeat", 1f, 1.15f);
                     break;
@@ -312,7 +307,6 @@ namespace DiceAndDimensions
             return actor != null ? actor.Center : Vector3.zero;
         }
 
-        /// <summary>Точка у тела игрока со стороны атакующего.</summary>
         static Vector3 AttackPoint(EnemyActor source, PlayerRig rig)
         {
             if (rig == null) return Vector3.zero;

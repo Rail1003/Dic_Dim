@@ -3,7 +3,6 @@ using UnityEngine;
 
 namespace DiceAndDimensions
 {
-    /// <summary>Редактируемая модель кисти с весами кожи и накладками для трёх видов брони.</summary>
     public sealed class HandArmorVisual : MonoBehaviour
     {
         [SerializeField] SkinnedMeshRenderer skin;

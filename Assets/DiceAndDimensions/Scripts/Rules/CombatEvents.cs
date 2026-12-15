@@ -2,11 +2,6 @@ using System.Collections.Generic;
 
 namespace DiceAndDimensions.Rules
 {
-    /// <summary>
-    /// Именованные события боя (GDD, раздел 10, «Генератор событий»). Слой обратной связи
-    /// переводит их в анимации, звук и вибрацию; числа из <see cref="CombatEvent.Detail"/>
-    /// видны только в дебаг-оверлее.
-    /// </summary>
     public enum CombatEventType
     {
         // Атаки игрока
@@ -18,7 +13,6 @@ namespace DiceAndDimensions.Rules
         EnemyWounded,
         EnemyNearDeath,
         EnemyDied,
-        /// <summary>«Стойкость нежити»: зомби должен был пасть, но поднялся.</summary>
         EnemyRoseAgain,
         EnemySaveSucceeded,
         EnemySaveFailed,
@@ -65,7 +59,6 @@ namespace DiceAndDimensions.Rules
         // Прогрессия
         LevelUp,
 
-        /// <summary>Только текст для дебаг-оверлея.</summary>
         Info
     }
 
@@ -79,11 +72,8 @@ namespace DiceAndDimensions.Rules
         public SpellId? Spell;
         public FighterSkill? Skill;
         public StatusKind? Status;
-        /// <summary>Атака была критической (для событий об уроне).</summary>
         public bool Critical;
-        /// <summary>Название атаки или заклинания противника.</summary>
         public string ActionName;
-        /// <summary>Полная расшифровка с цифрами — только для дебаг-оверлея.</summary>
         public string Detail;
 
         public override string ToString() => Type + ": " + Detail;
@@ -94,7 +84,6 @@ namespace DiceAndDimensions.Rules
         void Emit(CombatEvent combatEvent);
     }
 
-    /// <summary>Простой приёмник, который складывает события в список (для тестов и отложенного показа).</summary>
     public sealed class CombatEventList : ICombatEventSink
     {
         public readonly List<CombatEvent> Events = new List<CombatEvent>();

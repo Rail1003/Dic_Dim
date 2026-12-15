@@ -10,10 +10,6 @@ namespace DiceAndDimensions.Rules
 
     public sealed partial class CombatEngine
     {
-        /// <summary>
-        /// Атака противника в его ход: к20 + бонус атаки против КД игрока. Если в момент замаха
-        /// игрок подставил щит, его КД против этой атаки растёт на 2.
-        /// </summary>
         public AttackResult MonsterAttack(Monster monster, MonsterAttackDef attack, bool shieldRaised)
         {
             if (monster == null || !monster.IsAlive || !Player.IsAlive || attack == null)
@@ -30,7 +26,7 @@ namespace DiceAndDimensions.Rules
             bool block = shieldRaised && fighter != null && fighter.HasShield;
             int armorClass = Player.ArmorClass + (block ? Fighter.ShieldBlockBonus : 0);
 
-            // Опутанный противник атакует с помехой; после «Удара по разуму» вычитает 1к6 из броска.
+            // Помеха атаке
             var roll = Dice.D20(Rng, Dice.Combine(false, monster.Has(StatusKind.Restrained)));
             int penalty = monster.Has(StatusKind.MindStrike) ? Dice.Roll(Rng, 6) : 0;
             int total = roll.Natural + toHit - penalty;
@@ -72,10 +68,6 @@ namespace DiceAndDimensions.Rules
             return result;
         }
 
-        /// <summary>
-        /// Противник завершил сотворение заклинания (его не прервали «Контрзаклинанием»).
-        /// Для заклинаний по области игровой слой сообщает, остался ли игрок в области.
-        /// </summary>
         public MonsterSpellResult MonsterCastSpell(Monster monster, MonsterSpellDef spell, bool shieldRaised, bool playerInArea = true)
         {
             var result = new MonsterSpellResult();
@@ -156,10 +148,6 @@ namespace DiceAndDimensions.Rules
             return result;
         }
 
-        /// <summary>
-        /// Опутанный «Каменной дланью» противник тратит действие, чтобы вырваться:
-        /// проверка Силы против Сл заклинаний волшебника. Возвращает true, если он свободен.
-        /// </summary>
         public bool MonsterTryBreakFree(Monster monster)
         {
             if (monster == null || !monster.IsAlive || !monster.Has(StatusKind.Restrained)) return true;
@@ -184,7 +172,6 @@ namespace DiceAndDimensions.Rules
             return true;
         }
 
-        /// <summary>Конец хода противника: отложенный урон кислоты и истечение эффектов.</summary>
         public void EndMonsterTurn(Monster monster)
         {
             if (monster == null || !monster.IsAlive) return;

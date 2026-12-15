@@ -7,33 +7,24 @@ namespace DiceAndDimensions
 {
     public enum HandSide { Left, Right }
 
-    /// <summary>Состояние контроллера за кадр. Поза — в мировых координатах.</summary>
     public struct HandState
     {
         public bool Tracked;
         public Vector3 Position;
         public Quaternion Rotation;
-        /// <summary>Хват: 0…1.</summary>
         public float Grip;
-        /// <summary>Курок: 0…1.</summary>
         public float Trigger;
         public Vector2 Stick;
         public bool PrimaryButton;
         public bool SecondaryButton;
     }
 
-    /// <summary>
-    /// Входной слой (GDD, раздел 10): всё, что игре нужно от гарнитуры и контроллеров.
-    /// Реализация для Quest 3 через Link — <c>MetaXrPlatform</c> (Meta XR Core SDK); без подключённой
-    /// гарнитуры — <c>DesktopPlatform</c> с мышью и клавиатурой. Остальной код о SDK не знает.
-    /// </summary>
     public interface IXrPlatform
     {
         string Name { get; }
         Transform Head { get; }
         HandState GetHand(HandSide side);
         void Vibrate(HandSide side, float amplitude, float seconds);
-        /// <summary>Видит ли игрок настоящую комнату (passthrough). Если нет — игра рисует её модель.</summary>
         bool SeesRealRoom { get; }
     }
 
@@ -43,9 +34,7 @@ namespace DiceAndDimensions
 
     public sealed class RoomOpening
     {
-        /// <summary>Центр проёма на стене.</summary>
         public Vector3 Center;
-        /// <summary>Нормаль, направленная внутрь комнаты.</summary>
         public Vector3 Inward;
         public float Width;
         public float Height;
@@ -67,21 +56,15 @@ namespace DiceAndDimensions
         public float Height;
     }
 
-    /// <summary>
-    /// Модель комнаты, прочитанная из системной настройки пространства (GDD, раздел 5):
-    /// пол, стены, двери, окна и мебель. Не зависит от того, каким SDK она получена.
-    /// </summary>
     public sealed class RoomModel
     {
         public float FloorY;
         public float CeilingY = 2.5f;
-        /// <summary>Контур пола по часовой или против часовой стрелки, в мировых координатах.</summary>
         public readonly List<Vector3> Outline = new List<Vector3>();
         public readonly List<RoomWall> Walls = new List<RoomWall>();
         public readonly List<RoomOpening> Doors = new List<RoomOpening>();
         public readonly List<RoomOpening> Windows = new List<RoomOpening>();
         public readonly List<RoomFurniture> Furniture = new List<RoomFurniture>();
-        /// <summary>Модель построена не по настоящей комнате, а как тестовая.</summary>
         public bool Simulated;
 
         public Vector3 Center
@@ -97,7 +80,6 @@ namespace DiceAndDimensions
             }
         }
 
-        /// <summary>Меньший из размеров комнаты по горизонтали.</summary>
         public float MinDimension
         {
             get
@@ -146,25 +128,17 @@ namespace DiceAndDimensions
             return Vector3.Distance(p, a + ab * t);
         }
 
-        /// <summary>
-        /// Масштаб дистанций (GDD, раздел 5): футы D&amp;D пересчитываются под реальную комнату так,
-        /// чтобы радиус «Огненного шара» (20 футов) не превышал примерно половины комнаты.
-        /// </summary>
         public float MetersPerFoot => Mathf.Min(0.3048f, MinDimension * 0.5f / 20f);
     }
 
-    /// <summary>Слой комнаты: откуда берётся <see cref="RoomModel"/>.</summary>
     public interface IRoomSource
     {
         RoomScanState State { get; }
         RoomModel Model { get; }
-        /// <summary>Начать или повторить загрузку модели комнаты.</summary>
         void Load();
-        /// <summary>Открыть системную настройку пространства Quest.</summary>
         System.Threading.Tasks.Task RequestSpaceSetupAsync();
     }
 
-    /// <summary>Тестовая комната 4 × 4 м с дверью, окном и столом — для редактора и на случай отказа от сканирования.</summary>
     public sealed class SimulatedRoomSource : IRoomSource
     {
         public RoomScanState State { get; private set; } = RoomScanState.Loading;
@@ -208,24 +182,18 @@ namespace DiceAndDimensions
         }
     }
 
-    /// <summary>Точка появления противника (GDD, раздел 5).</summary>
     public sealed class SpawnPoint
     {
         public SpawnKind Kind;
-        /// <summary>Откуда противник появляется (центр проёма, угол, трещина в полу).</summary>
         public Vector3 Origin;
-        /// <summary>Куда он выходит и где встаёт на пол.</summary>
         public Vector3 Stand;
-        /// <summary>Направление выхода, по горизонтали.</summary>
         public Vector3 Facing;
         public float Width = 1f;
         public float Height = 2f;
     }
 
-    /// <summary>Карта точек появления, построенная по модели комнаты.</summary>
     public sealed class SpawnMap
     {
-        /// <summary>Минимальная дистанция от игрока до точки появления — враг не возникает вплотную.</summary>
         public const float MinDistanceToPlayer = 1.5f;
 
         public readonly List<SpawnPoint> Points = new List<SpawnPoint>();
@@ -242,7 +210,7 @@ namespace DiceAndDimensions
             foreach (var window in room.Windows)
                 Add(SpawnKind.Window, window.Center, window.Center + window.Inward * 0.7f, window.Inward, window.Width, window.Height);
 
-            // Углы комнаты — вершины контура пола.
+            // Углы комнаты
             var center = room.Center;
             foreach (var corner in room.Outline)
             {
@@ -253,7 +221,7 @@ namespace DiceAndDimensions
                 Add(SpawnKind.Corner, corner + inward * 0.25f, corner + inward * 0.8f, inward, 0.8f, 1.8f);
             }
 
-            // Засады: с той стороны мебели, что дальше от центра комнаты.
+            // Засады
             foreach (var item in room.Furniture)
             {
                 var away = item.Center - center;
@@ -268,7 +236,7 @@ namespace DiceAndDimensions
                 Add(SpawnKind.Furniture, item.Center, stand, (center - stand).normalized, item.Size.x, item.Size.y);
             }
 
-            // Пол: разломы в свободных местах вокруг центра.
+            // Разломы
             Add(SpawnKind.Floor, center, center, Vector3.forward, 1.2f, 0.1f);
             for (int i = 0; i < 6; i++)
             {
@@ -278,7 +246,7 @@ namespace DiceAndDimensions
                     Add(SpawnKind.Floor, point, point, (center - point).normalized, 1f, 0.1f);
             }
 
-            // Стена без проёмов: резервный портал-разлом для любых врагов.
+            // Запасной портал
             foreach (var wall in room.Walls)
             {
                 if (wall.Width < 1f) continue;
@@ -297,10 +265,6 @@ namespace DiceAndDimensions
             }
         }
 
-        /// <summary>
-        /// Выбирает точку: по предпочтениям противника, не ближе 1,5 м к игроку и по возможности
-        /// вне его поля зрения; занятые точки пропускаются.
-        /// </summary>
         public SpawnPoint Choose(SpawnKind[] preferences, Vector3 playerPosition, Vector3 playerForward, ICollection<SpawnPoint> taken, System.Random random)
         {
             var kinds = new List<SpawnKind>(preferences);
@@ -332,7 +296,7 @@ namespace DiceAndDimensions
                 if (best != null) return best;
             }
 
-            // Комната слишком мала: берём самую дальнюю точку.
+            // Дальняя точка
             SpawnPoint farthest = null;
             float farthestDistance = -1f;
             foreach (var point in Points)

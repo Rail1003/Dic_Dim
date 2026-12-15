@@ -4,10 +4,6 @@ using UnityEngine;
 
 namespace DiceAndDimensions
 {
-    /// <summary>
-    /// Ссылки на ассеты, которые нужны коду. Файл создаёт меню «Dice &amp; Dimensions → Подготовить проект»
-    /// в папке Resources. Всё необязательно: без ассета игра строит заглушки из примитивов.
-    /// </summary>
     public sealed class GameAssets : ScriptableObject
     {
         public const string ResourcePath = "DiceAndDimensionsAssets";

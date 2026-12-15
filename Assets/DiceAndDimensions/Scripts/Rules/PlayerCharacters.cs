@@ -7,12 +7,10 @@ namespace DiceAndDimensions.Rules
 
     public enum WeaponId { Dagger, Longsword, Greatsword }
 
-    /// <summary>Оружие и его урон по D&amp;D 5e (GDD, раздел 7.2).</summary>
     public sealed class WeaponDef
     {
         public WeaponId Id;
         public string NameRu;
-        /// <summary>Кости урона без модификатора характеристики.</summary>
         public DiceExpression Damage;
         public DamageType DamageType;
         public bool TwoHanded;
@@ -54,13 +52,11 @@ namespace DiceAndDimensions.Rules
     public abstract class PlayerCharacter : Combatant
     {
         public const int MaxLevel = 5;
-        /// <summary>Порог «игрок тяжело ранен» — хиты ниже 30% (GDD, раздел 3).</summary>
         public const float BadlyWoundedFraction = 0.3f;
 
         public int Level { get; private set; } = 1;
         public abstract PlayerClass Class { get; }
 
-        /// <summary>Бонус мастерства: +2 на уровнях 1–4, +3 на 5-м.</summary>
         public override int ProficiencyBonus => Level >= 5 ? 3 : 2;
 
         public bool IsBadlyWounded => Hp.Current > 0 && Hp.Fraction < BadlyWoundedFraction;
@@ -74,16 +70,10 @@ namespace DiceAndDimensions.Rules
             return Abilities.Modifier(ability) + (IsSaveProficient(ability) ? ProficiencyBonus : 0);
         }
 
-        /// <summary>Модификатор характеристики для атаки оружием и урона.</summary>
         public abstract int WeaponAbilityModifier(WeaponDef weapon);
 
-        /// <summary>Порог критического попадания на кости атаки оружием.</summary>
         public virtual int WeaponCriticalThreshold => 20;
 
-        /// <summary>
-        /// Повышение уровня: кость хитов + модификатор (суммарно минимум 1) и восстановление ресурсов —
-        /// аналог долгого отдыха D&amp;D. Возвращает прибавку хитов.
-        /// </summary>
         public int LevelUp(IRandomSource rng, out string detail)
         {
             if (Level >= MaxLevel)
@@ -104,7 +94,6 @@ namespace DiceAndDimensions.Rules
 
         protected virtual void OnLevelChanged() { }
 
-        /// <summary>Аналог долгого отдыха: хиты и все ресурсы восстанавливаются, временные хиты пропадают.</summary>
         public virtual void RestoreResources()
         {
             Hp.RestoreFull();
@@ -112,21 +101,16 @@ namespace DiceAndDimensions.Rules
             ClearEffects();
         }
 
-        /// <summary>Аналог короткого отдыха — между волнами противников.</summary>
         public virtual void OnWaveStarted() { }
     }
 
-    // ------------------------------------------------------------------ Воин
+    // Воин
 
     public enum FighterLoadout
     {
-        /// <summary>Два кинжала, кожаные доспехи.</summary>
         Light,
-        /// <summary>Одноручный меч и щит, средние доспехи.</summary>
         MediumSwordAndShield,
-        /// <summary>Двуручный меч, средние доспехи.</summary>
         MediumGreatsword,
-        /// <summary>Кинжал, двуручный меч, щит, тяжёлые доспехи.</summary>
         Heavy
     }
 
@@ -136,10 +120,6 @@ namespace DiceAndDimensions.Rules
 
     public sealed class Fighter : PlayerCharacter
     {
-        /// <summary>
-        /// Сила 16 (+3) — из GDD. Остальные характеристики в GDD не заданы и приняты равными 10 (+0):
-        /// у воина хиты и КД сознательно завязаны на Силу.
-        /// </summary>
         public static readonly AbilityScores DefaultAbilities = new AbilityScores(16, 10, 10, 10, 10, 10);
 
         public const float AdrenalineDurationSeconds = 120f;
@@ -150,9 +130,7 @@ namespace DiceAndDimensions.Rules
 
         public bool SecondWindReady { get; private set; } = true;
         public bool ActionSurgeReady { get; private set; } = true;
-        /// <summary>Сколько секунд ещё действует «Адреналин».</summary>
         public float AdrenalineTimeLeft { get; private set; }
-        /// <summary>Сколько секунд осталось до конца перезарядки (отсчёт идёт после окончания эффекта).</summary>
         public float AdrenalineCooldownLeft { get; private set; }
 
         public Fighter(FighterLoadout loadout)
@@ -160,7 +138,7 @@ namespace DiceAndDimensions.Rules
             Name = "Воин";
             Loadout = loadout;
             Abilities = DefaultAbilities;
-            // Хиты на 1-м уровне: 10 + модификатор Силы.
+            // Начальные хиты
             Hp = new HitPoints(10 + Abilities.Modifier(Ability.Strength));
         }
 
@@ -175,14 +153,10 @@ namespace DiceAndDimensions.Rules
 
         public override int WeaponAbilityModifier(WeaponDef weapon) => Abilities.Modifier(Ability.Strength);
 
-        /// <summary>«Превосходные критические попадания» на 5-м уровне: крит при 18–20.</summary>
         public override int WeaponCriticalThreshold => Level >= 5 ? 18 : 20;
 
         public bool HasShield => Loadout == FighterLoadout.MediumSwordAndShield || Loadout == FighterLoadout.Heavy;
 
-        /// <summary>
-        /// КД без блока: лёгкая броня 11 + мод. Силы; средняя 14 + мод. Силы (максимум 2); тяжёлая 18.
-        /// </summary>
         public override int ArmorClass
         {
             get
@@ -212,7 +186,6 @@ namespace DiceAndDimensions.Rules
             }
         }
 
-        /// <summary>Бонус лечения «Второго дыхания»: 1к10 + 2 / 5 / 7 / 10 на уровнях 2–5.</summary>
         public int SecondWindBonus
         {
             get
@@ -230,7 +203,6 @@ namespace DiceAndDimensions.Rules
 
         public DiceExpression SecondWindHealing => new DiceExpression(1, 10, SecondWindBonus);
 
-        /// <summary>Временные хиты «Адреналина»: 7 на 4-м уровне, 10 на 5-м.</summary>
         public int AdrenalineTemporaryHitPoints => Level >= 5 ? 10 : 7;
 
         public bool IsUnlocked(FighterSkill skill)
@@ -267,7 +239,6 @@ namespace DiceAndDimensions.Rules
             AdrenalineCooldownLeft = 0f;
         }
 
-        /// <summary>Отсчёт «Адреналина» в реальном времени. Возвращает true в момент окончания эффекта.</summary>
         internal bool TickAdrenaline(float deltaSeconds)
         {
             if (AdrenalineTimeLeft > 0f)
@@ -275,7 +246,7 @@ namespace DiceAndDimensions.Rules
                 AdrenalineTimeLeft -= deltaSeconds;
                 if (AdrenalineTimeLeft > 0f) return false;
                 AdrenalineTimeLeft = 0f;
-                // Перезарядка начинается только после окончания эффекта.
+                // Перезарядка после эффекта
                 AdrenalineCooldownLeft = AdrenalineCooldownSeconds;
                 return true;
             }
@@ -285,7 +256,6 @@ namespace DiceAndDimensions.Rules
             return false;
         }
 
-        /// <summary>«Второе дыхание» и «Всплеск действий» восстанавливаются между волнами противников.</summary>
         public override void OnWaveStarted()
         {
             SecondWindReady = true;
@@ -302,7 +272,7 @@ namespace DiceAndDimensions.Rules
         }
     }
 
-    // ------------------------------------------------------------------ Волшебник
+    // Волшебник
 
     public sealed class Concentration
     {
@@ -310,18 +280,12 @@ namespace DiceAndDimensions.Rules
         public Monster Target;
         public int RoundsLeft;
         public DamageType Element;
-        /// <summary>В каком раунде заклинание сотворено.</summary>
         public int StartedRound;
-        /// <summary>Заклинание сотворено или поддержано в текущее время действия.</summary>
         public bool UsedThisWindow;
     }
 
     public sealed class Wizard : PlayerCharacter
     {
-        /// <summary>
-        /// Интеллект 16 (+3) — из GDD. Ловкость 14 (+2) и Телосложение 14 (+2) в GDD не заданы:
-        /// это типичный стандартный набор волшебника D&amp;D, от них зависят КД (10 + Ловкость) и хиты.
-        /// </summary>
         public static readonly AbilityScores DefaultAbilities = new AbilityScores(10, 14, 14, 16, 10, 10);
 
         public const int ShieldSpellBonus = 5;
@@ -332,11 +296,9 @@ namespace DiceAndDimensions.Rules
         public SpellSlots Slots { get; } = new SpellSlots();
         public IReadOnlyList<SpellId> KnownSpells => _known;
 
-        /// <summary>Атака кинжалом по-прежнему занимает весь ход.</summary>
         public bool UsedDagger { get; internal set; }
         public float SpellCooldown { get; internal set; }
         public bool ActionUsedThisWindow => UsedDagger || SpellCooldown > 0f;
-        /// <summary>Реакция этого раунда уже потрачена («Щит» или «Контрзаклинание») — как реакция в D&amp;D, одна за раунд.</summary>
         public bool ReactionUsedThisRound { get; internal set; }
         public Concentration Concentration { get; internal set; }
         public float FalseLifeTimeLeft { get; internal set; }
@@ -345,7 +307,7 @@ namespace DiceAndDimensions.Rules
         {
             Name = "Волшебник";
             Abilities = DefaultAbilities;
-            // Хиты на 1-м уровне: 6 + модификатор Телосложения.
+            // Начальные хиты
             Hp = new HitPoints(6 + Abilities.Modifier(Ability.Constitution));
             Slots.SetForLevel(1);
         }
@@ -359,14 +321,12 @@ namespace DiceAndDimensions.Rules
             return ability == Ability.Intelligence || ability == Ability.Wisdom;
         }
 
-        /// <summary>Кинжал — фехтовальное оружие: берётся больший из модификаторов Силы и Ловкости.</summary>
         public override int WeaponAbilityModifier(WeaponDef weapon)
         {
             int strength = Abilities.Modifier(Ability.Strength);
             return weapon.Finesse ? Math.Max(strength, Abilities.Modifier(Ability.Dexterity)) : strength;
         }
 
-        /// <summary>КД 10 + мод. Ловкости; +5, пока действует заклинание «Щит».</summary>
         public override int ArmorClass
         {
             get
@@ -379,7 +339,6 @@ namespace DiceAndDimensions.Rules
 
         public int SpellAttackBonus => Abilities.Modifier(Ability.Intelligence) + ProficiencyBonus;
 
-        /// <summary>Сл заклинаний = 8 + бонус мастерства + модификатор Интеллекта.</summary>
         public int SpellSaveDc => 8 + ProficiencyBonus + Abilities.Modifier(Ability.Intelligence);
 
         public bool Knows(SpellId id) => _known.Contains(id);

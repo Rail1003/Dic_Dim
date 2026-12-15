@@ -4,10 +4,6 @@ using UnityEngine;
 
 namespace DiceAndDimensions
 {
-    /// <summary>
-    /// Звук (GDD, раздел 2): пространственный и без ассетов — все клипы синтезируются при запуске.
-    /// Это заглушки: любой звук можно заменить настоящим клипом через GameAssets.Sounds по ключу.
-    /// </summary>
     public sealed class Sfx : MonoBehaviour
     {
         const int Rate = 44100;
@@ -59,7 +55,7 @@ namespace DiceAndDimensions
             _music.clip = _clips["music"];
             _music.Play();
 
-            // Приглушение окружения, когда игрок тяжело ранен: фильтр на слушателе.
+            // Приглушение звука
             var listener = head != null ? head.GetComponentInChildren<AudioListener>() : null;
             if (listener == null) listener = FindAnyObjectByType<AudioListener>();
             if (listener == null && head != null) listener = head.gameObject.AddComponent<AudioListener>();
@@ -93,13 +89,11 @@ namespace DiceAndDimensions
             }
         }
 
-        /// <summary>Звук в точке комнаты: приходит с той стороны, где находится источник.</summary>
         public static void At(string key, Vector3 position, float volume = 1f, float pitch = 1f)
         {
             if (Instance != null) Instance.PlayAt(key, position, volume, pitch);
         }
 
-        /// <summary>Звук «в голове» игрока: интерфейс, собственные раны.</summary>
         public static void Flat(string key, float volume = 1f, float pitch = 1f)
         {
             if (Instance == null || !Instance._clips.TryGetValue(key, out var clip)) return;
@@ -125,7 +119,6 @@ namespace DiceAndDimensions
             free.Play();
         }
 
-        /// <summary>Стук сердца: 0 — тишина, 1 — в полную силу. Темп растёт вместе с опасностью.</summary>
         public static void Heartbeat(float intensity, float tempo = 1f)
         {
             if (Instance == null) return;
@@ -133,13 +126,12 @@ namespace DiceAndDimensions
             Instance._heartbeat.pitch = tempo;
         }
 
-        /// <summary>Приглушённый звук окружения: 0 — обычный, 1 — как из-под воды.</summary>
         public static void Muffle(float amount)
         {
             if (Instance != null) Instance._muffleTarget = Mathf.Clamp01(amount);
         }
 
-        // ------------------------------------------------------------------ синтез
+        // синтез
 
         float Noise() => (float)(_noise.NextDouble() * 2.0 - 1.0);
 
@@ -161,7 +153,6 @@ namespace DiceAndDimensions
         static float Sin(float frequency, float t) => Mathf.Sin(2f * Mathf.PI * frequency * t);
         static float Decay(float t, float rate) => Mathf.Exp(-t * rate);
 
-        /// <summary>Металлический звон: несколько негармонических тонов с затуханием.</summary>
         static float Clang(float t, float baseFrequency, float rate)
         {
             return (Sin(baseFrequency, t) + 0.7f * Sin(baseFrequency * 2.38f, t) + 0.5f * Sin(baseFrequency * 3.57f, t) +
@@ -179,9 +170,9 @@ namespace DiceAndDimensions
 
             // Попадание: плотный удар.
             Make("hit", 0.22f, (t, n) => (Sin(Mathf.Lerp(140f, 55f, n), t) * 0.8f + LowNoise(0.25f) * 0.9f) * Decay(t, 18f));
-            // Промах и парирование: звон металла.
+            // Звон металла
             Make("clang", 0.5f, (t, n) => Clang(t, 620f, 9f) + Noise() * 0.25f * Decay(t, 90f));
-            // Критическое попадание: усиленный удар со звоном и низким гулом.
+            // Критический удар
             Make("crit", 0.8f, (t, n) => (Sin(Mathf.Lerp(120f, 38f, n), t) * 0.9f + LowNoise(0.3f)) * Decay(t, 6f) + Clang(t, 880f, 6f));
             // Удар в щит.
             Make("block", 0.45f, (t, n) => Clang(t, 310f, 10f) + Sin(90f, t) * 0.6f * Decay(t, 22f));
@@ -194,18 +185,18 @@ namespace DiceAndDimensions
             // Сердцебиение: два толчка, петля.
             Make("heartbeat", 0.9f, (t, n) =>
                 Sin(58f, t) * Decay(t, 22f) * 0.9f + (t > 0.24f ? Sin(50f, t - 0.24f) * Decay(t - 0.24f, 24f) * 0.7f : 0f));
-            // Лечение: тёплое восходящее арпеджио.
+            // Лечение
             Make("heal", 0.9f, (t, n) =>
             {
                 float f = n < 0.33f ? 523f : n < 0.66f ? 659f : 784f;
                 return (Sin(f, t) + 0.4f * Sin(f * 2f, t)) * 0.3f * Mathf.Sin(n * Mathf.PI);
             });
-            // Аура временных хитов и её «треск».
+            // Аура
             Make("aura", 0.6f, (t, n) => (Sin(330f, t) + Sin(495f, t)) * 0.2f * Mathf.Sin(n * Mathf.PI));
             Make("crack", 0.25f, (t, n) => Noise() * (((int)(t * 90f)) % 3 == 0 ? 1f : 0.1f) * Decay(t, 14f));
             // Заклинание «шипит» и гаснет.
             Make("fizzle", 0.5f, (t, n) => Noise() * 0.5f * (1f - n) * (0.5f + 0.5f * Sin(30f, t)));
-            // Появление врага: шаги и скрежет.
+            // Шаги врага
             Make("steps", 1.2f, (t, n) =>
             {
                 float local = t % 0.4f;
@@ -248,7 +239,7 @@ namespace DiceAndDimensions
                 return (Sin(f, t) + Sin(f * 1.5f, t) * 0.5f) * 0.25f * (1f - n * 0.5f);
             });
             Make("defeat", 2f, (t, n) => Sin(Mathf.Lerp(220f, 70f, n), t) * 0.4f * (1f - n));
-            // Музыка-заглушка: тёмный гул, петля из целого числа периодов.
+            // Фоновая петля
             Make("music", 8f, (t, n) =>
                 (Sin(55f, t) * (0.6f + 0.4f * Sin(0.25f, t)) + Sin(82.5f, t) * (0.5f + 0.5f * Sin(0.125f, t)) * 0.6f +
                  Sin(110f, t) * 0.25f * (0.5f + 0.5f * Sin(0.375f, t))) * 0.35f);

@@ -9,19 +9,8 @@ using UnityEngine;
 
 namespace DiceAndDimensions
 {
-    /// <summary>
-    /// Входной слой для Meta Quest 3 на Meta XR Core SDK (GDD, разделы 2 и 9): OVRCameraRig, контроллеры,
-    /// вибрация, passthrough и окклюзия по карте глубины. Игра запускается на ПК и выводится в Quest 3
-    /// через Meta Quest Link (кабель или Air Link); тот же код работает и в автономной сборке под Android.
-    /// Единственный файл вместе с MrukRoomSource, который знает о Meta SDK, — остальная игра работает
-    /// через <see cref="IXrPlatform"/>.
-    /// </summary>
     public sealed class MetaXrPlatform : MonoBehaviour, IXrPlatform
     {
-        /// <summary>
-        /// Поворот от позы контроллера OVR к позе хвата (ось рукояти). Если оружие в руке смотрит
-        /// не туда, подправь это значение после проверки на гарнитуре.
-        /// </summary>
         public static float GripPitch = -Hand.AimPitch;
 
         OVRCameraRig _rig;
@@ -29,10 +18,6 @@ namespace DiceAndDimensions
 
         public string Name => Application.platform == RuntimePlatform.Android ? "Meta Quest (автономно)" : "Meta Quest через Link";
 
-        /// <summary>
-        /// Видит ли игрок свою комнату. Через Link passthrough работает, только если в приложении
-        /// Meta Quest Link включено «Passthrough over Meta Quest Link»; пока он запускается — считаем, что да.
-        /// </summary>
         public bool SeesRealRoom => OVRManager.IsInsightPassthroughInitialized() || OVRManager.IsInsightPassthroughInitPending();
         public Transform Head => _rig.centerEyeAnchor;
 
@@ -43,7 +28,7 @@ namespace DiceAndDimensions
             PlatformRegistry.CreateRoomSource = () => UseQuest ? (IRoomSource)new MrukRoomSource() : new SimulatedRoomSource();
         }
 
-        // На устройстве XR может сообщить о гарнитуре позже первого кадра.
+        // Задержка XR
         static bool UseQuest => Application.platform == RuntimePlatform.Android || OVRManager.isHmdPresent;
 
         static IXrPlatform TryCreate()
@@ -51,7 +36,7 @@ namespace DiceAndDimensions
             var rig = FindAnyObjectByType<OVRCameraRig>();
             if (!UseQuest)
             {
-                // Гарнитура не подключена через Link: отдаём управление мыши и клавиатуре, риг не трогает камеру.
+                // Режим ПК
                 if (rig != null) rig.enabled = false;
                 return null;
             }
@@ -72,7 +57,7 @@ namespace DiceAndDimensions
 
         void SetupMixedReality()
         {
-            // Passthrough: игрок видит свою комнату, виртуальные объекты встраиваются в неё.
+            // Passthrough
             var manager = OVRManager.instance;
             if (manager != null) manager.isInsightPassthroughEnabled = true;
 
@@ -86,7 +71,7 @@ namespace DiceAndDimensions
                 camera.nearClipPlane = 0.05f;
             }
 
-            // Окклюзия по карте глубины: враг за настоящим столом частично закрыт столом.
+            // Карта глубины
             if (EnvironmentDepthManager.IsSupported)
             {
                 var depth = FindAnyObjectByType<EnvironmentDepthManager>();
@@ -101,7 +86,7 @@ namespace DiceAndDimensions
             if (_rig != null) _rig.UpdatedAnchors -= SyncControllers;
         }
 
-        // Повторно применяем только позу, не генерируя нажатий и ударов.
+        // Только поза
         void SyncControllers(OVRCameraRig rig)
         {
             if (Game.Rig == null || !ReferenceEquals(Game.Platform, this)) return;
@@ -163,11 +148,6 @@ namespace DiceAndDimensions
         }
     }
 
-    /// <summary>
-    /// Слой комнаты на Mixed Reality Utility Kit (GDD, раздел 5): загружает размеченную модель комнаты
-    /// из системной настройки пространства Quest 3 и переводит её в <see cref="RoomModel"/>.
-    /// Через Link данные комнаты приходят с гарнитуры, если в приложении Link включено «Spatial Data over Meta Quest Link».
-    /// </summary>
     public sealed class MrukRoomSource : IRoomSource
     {
         const MRUKAnchor.SceneLabels FurnitureLabels =
@@ -182,7 +162,7 @@ namespace DiceAndDimensions
         {
             if (MRUK.Instance != null) return MRUK.Instance;
 
-            // Создаём выключенным, чтобы задать настройки до Awake: сцену грузим сами, а не при запуске.
+            // Настройка до Awake
             var go = new GameObject("MRUK");
             go.SetActive(false);
             var mruk = go.AddComponent<MRUK>();
@@ -211,7 +191,7 @@ namespace DiceAndDimensions
                     var callbacks = new PermissionCallbacks();
                     callbacks.PermissionDenied += _ => denied = true;
                     Permission.RequestUserPermission(permission, callbacks);
-                    // Если диалог открыт системой, обратный вызов может не прийти.
+                    // Проверка разрешения
                     float deadline = Time.realtimeSinceStartup + 60f;
                     while (!denied && !Permission.HasUserAuthorizedPermission(permission)
                            && Time.realtimeSinceStartup < deadline)
@@ -230,7 +210,7 @@ namespace DiceAndDimensions
                 switch (result)
                 {
                     case MRUK.LoadDeviceResult.Success:
-                        // Локализация комнаты может завершиться позже загрузки якорей.
+                        // Ожидание локализации
                         float until = Time.realtimeSinceStartup + 5f;
                         do
                         {
@@ -269,7 +249,6 @@ namespace DiceAndDimensions
             }
         }
 
-        /// <summary>Открывает системную настройку пространства Quest 3.</summary>
         public async Task RequestSpaceSetupAsync()
         {
             try
@@ -317,7 +296,7 @@ namespace DiceAndDimensions
                 }
                 else if (anchor.HasAnyLabel(FurnitureLabels) && anchor.VolumeBounds.HasValue)
                 {
-                    // У объёмов MRUK локальная ось Z направлена вверх, X и Y лежат в горизонтальной плоскости.
+                    // MRUK: Z вверх
                     var bounds = anchor.VolumeBounds.Value;
                     var forward = Vector3.ProjectOnPlane(transform.up, Vector3.up);
                     if (forward.sqrMagnitude < 0.001f) forward = Vector3.forward;
@@ -333,7 +312,6 @@ namespace DiceAndDimensions
             return model;
         }
 
-        /// <summary>Нормаль плоскости, развёрнутая внутрь комнаты.</summary>
         static Vector3 Inward(Transform plane, Vector3 roomCenter)
         {
             var normal = Vector3.ProjectOnPlane(plane.forward, Vector3.up);

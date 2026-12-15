@@ -5,22 +5,14 @@ namespace DiceAndDimensions
 {
     public enum GloveStyle { Bare, Leather, Plate, Mail }
 
-    /// <summary>
-    /// Рука игрока (GDD, разделы 2 и 4): контроллер не отображается, вместо него — модель руки,
-    /// пальцы которой сгибаются по хвату и курку. Модель руки и суставы пальцев заданы в сцене.
-    /// Локальные оси позы хвата: +Z — от мизинца к большому пальцу (вдоль рукояти),
-    /// −Y — направление раскрытых пальцев, X — нормаль ладони.
-    /// </summary>
     public sealed class Hand : MonoBehaviour
     {
-        /// <summary>Наклон направления прицеливания относительно оси рукояти, в градусах.</summary>
         public const float AimPitch = 60f;
         const float PressThreshold = 0.55f;
 
         [field: SerializeField] public HandSide Side { get; private set; }
         public HandState State { get; private set; }
         public Item Held { get; set; }
-        /// <summary>Двуручное оружие, которое эта рука поддерживает второй.</summary>
         public WeaponItem Supporting { get; set; }
         public Vector3 Velocity { get; private set; }
         public Renderer[] BracerRunes = new Renderer[3];
@@ -44,7 +36,6 @@ namespace DiceAndDimensions
         public Quaternion Rotation => transform.rotation;
         public Quaternion AimRotation => transform.rotation * Quaternion.Euler(AimPitch, 0f, 0f);
         public Vector3 AimDirection => AimRotation * Vector3.forward;
-        /// <summary>Нормаль ладони в мире.</summary>
         public Vector3 PalmNormal => transform.rotation * (Side == HandSide.Right ? Vector3.left : Vector3.right);
         public bool GripHeld => _grip;
         public bool GripDown => _grip && !_gripPrev;
@@ -105,7 +96,6 @@ namespace DiceAndDimensions
             }
         }
 
-        /// <summary>Свечение вокруг руки: лечение, аура временных хитов, «Защита от оружия».</summary>
         public void SetAura(Color color, float alpha)
         {
             _auraColor = color;
@@ -152,7 +142,7 @@ namespace DiceAndDimensions
                 _thumbRest = _thumb[0].localRotation;
             }
 
-            // Хват — кулак, курок — указательный палец.
+            // Сгибание пальцев
             for (int f = 0; f < 4; f++)
             {
                 float curl = f == 0 ? Mathf.Max(state.Trigger, state.Grip * 0.25f) : state.Grip;

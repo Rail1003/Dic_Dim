@@ -5,11 +5,6 @@ using UnityEngine;
 
 namespace DiceAndDimensions
 {
-    /// <summary>
-    /// Шина событий боя. Движок правил публикует в неё именованные события; слой обратной связи,
-    /// противники и дебаг-оверлей подписаны. События заклинаний можно «захватить» и показать позже —
-    /// когда снаряд долетит до цели.
-    /// </summary>
     public sealed class EventBus : ICombatEventSink
     {
         List<CombatEvent> _capture;
@@ -40,7 +35,6 @@ namespace DiceAndDimensions
         }
     }
 
-    /// <summary>Общий контекст игры: связывает слои, не привязывая их друг к другу напрямую.</summary>
     public static class Game
     {
         public static IXrPlatform Platform;
@@ -54,7 +48,6 @@ namespace DiceAndDimensions
         public static TurnPhase Phase => Engine != null ? Engine.Turns.Phase : TurnPhase.None;
         public static float FloorY => Room != null ? Room.FloorY : 0f;
 
-        /// <summary>Футы D&amp;D в метры реальной комнаты.</summary>
         public static float Feet(float feet) => feet * (Room != null ? Room.MetersPerFoot : 0.3048f);
 
         public static EnemyActor ActorOf(Combatant combatant)

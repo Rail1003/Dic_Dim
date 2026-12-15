@@ -27,8 +27,7 @@ namespace DiceAndDimensions.EditorTools
             public bool LowerArms;
         }
 
-        // L/R upper arm, L/R forearm, L/R thigh, dominant hand. Sections delimit the
-        // repeated or low-motion intervals in the original single-take FBX animations.
+        // Порядок костей
         static readonly Description[] Models =
         {
             new Description { Monster = MonsterId.Skeleton, Model = "skeleton_psx", Height = 1.8f, BodyWidth = 1.35f, LowerArms = true,
@@ -82,7 +81,7 @@ namespace DiceAndDimensions.EditorTools
                     Controller = controller,
                     IdleState = description.Idle.y > 0f ? "Idle" : "",
                     WalkState = description.Walk.y > 0f ? "Walk" : "",
-                    // The rigs use procedural windups, strikes, and falls. Combat logic still controls timing.
+                    // Процедурная анимация
                     AttackState = "",
                     DeathState = ""
                 });
@@ -95,8 +94,7 @@ namespace DiceAndDimensions.EditorTools
             if (description.Idle.y <= 0f) return null;
             var importer = (ModelImporter)AssetImporter.GetAtPath(path);
             var sourceClips = importer.defaultClipAnimations;
-            // Many source FBXs export separate tracks for IK/control empties. Object_4
-            // carries the baked skeleton used by the skinned mesh in every animated model.
+            // Скелет Object_4
             var source = sourceClips.FirstOrDefault(c => c.takeName.StartsWith("Object_4|", StringComparison.Ordinal));
             if (source == null && sourceClips.Length == 1) source = sourceClips[0];
             var clipAsset = AssetDatabase.LoadAllAssetRepresentationsAtPath(path).OfType<AnimationClip>().FirstOrDefault();
@@ -204,8 +202,7 @@ namespace DiceAndDimensions.EditorTools
             }
         }
 
-        // Измеряем тело в игровой позе без оружия. Импортированные FBX используют
-        // разные единицы и могут менять масштаб после инициализации Animator.
+        // Замер без оружия
         static void FitBody(GameObject root, MonsterId id, float targetHeight)
         {
             if (id != MonsterId.Skeleton && id != MonsterId.CultFanatic && id != MonsterId.OgreZombie) return;
@@ -246,11 +243,11 @@ namespace DiceAndDimensions.EditorTools
                 PrefabUtility.RecordPrefabInstancePropertyModifications(visual);
                 rig.AuthoringHeight = b.size.y / scale;
                 var grip = root.GetComponentsInChildren<Transform>().First(t => t.name == "Weapon Grip");
-                // Компенсируем масштаб тела, чтобы меч или дубина не росли вместе с ним.
+                // Компенсация масштаба
                 grip.localScale *= b.size.y / targetHeight;
                 if (id == MonsterId.Skeleton || id == MonsterId.CultFanatic)
                 {
-                    // Отвести клинок от предплечья и компенсировать расширение силуэта.
+                    // Наклон клинка
                     grip.Rotate(48f, 0f, -23f, Space.Self);
                     grip.localScale *= 0.84f;
                 }

@@ -9,12 +9,6 @@ using UnityEngine.SceneManagement;
 
 namespace DiceAndDimensions.Tests
 {
-    /// <summary>
-    /// Автопрогон игры без гарнитуры: тест сам нажимает кнопки меню и «играет» через движок правил,
-    /// а сцена, противники, волны, босс и обратная связь работают как в настоящей игре.
-    /// Любая ошибка или исключение в логе проваливает тест.
-    /// Запуск: Window → General → Test Runner → PlayMode.
-    /// </summary>
     public class PlaythroughTests
     {
         const float RealTimeout = 420f;
@@ -25,7 +19,7 @@ namespace DiceAndDimensions.Tests
         [SetUp]
         public void SetUp()
         {
-            // Прогон не зависит от того, подключён ли Quest через Link: всегда мышь, клавиатура и тестовая комната.
+            // Тестовая комната
             _previousScene = SceneManager.GetActiveScene();
             _testScene = SceneManager.CreateScene("Dice and Dimensions Playthrough");
             SceneManager.SetActiveScene(_testScene);
@@ -78,7 +72,6 @@ namespace DiceAndDimensions.Tests
             yield return null;
         }
 
-        /// <summary>Выбирает заклинания в открытой панели и нажимает «Готово».</summary>
         static IEnumerator PickSpells()
         {
             yield return null;
@@ -94,10 +87,6 @@ namespace DiceAndDimensions.Tests
             yield return null;
         }
 
-        /// <summary>
-        /// Герой прогона не должен падать: полное лечение не спасает от одного удара сильнее всех хитов
-        /// (у волшебника их мало), поэтому сверху даётся большой запас временных хитов.
-        /// </summary>
         static void KeepAlive(CombatEngine engine)
         {
             engine.Player.Hp.RestoreFull();
@@ -129,7 +118,7 @@ namespace DiceAndDimensions.Tests
             }
             if (target == null) return;
 
-            // Самое сильное из доступных заклинаний.
+            // Выбор заклинания
             for (int i = wizard.KnownSpells.Count - 1; i >= 0; i--)
             {
                 var id = wizard.KnownSpells[i];
@@ -185,7 +174,7 @@ namespace DiceAndDimensions.Tests
                             WizardActs(engine);
                         }
                         else FighterActs(engine);
-                        // Герой уже сделал всё, что мог: не ждём таймер, чтобы прогон шёл быстрее.
+                        // Пропуск ожидания
                         engine.EndPlayerTurnEarly();
                     }
                     else if (fight && engine != null && engine.Turns.Phase == TurnPhase.EnemyTurn)
@@ -365,7 +354,7 @@ namespace DiceAndDimensions.Tests
             foreach (SpawnKind kind in System.Enum.GetValues(typeof(SpawnKind)))
                 Assert.IsTrue(kinds.Contains(kind), "есть точка появления: " + kind);
 
-            // Точка появления выбирается не ближе 1,5 м к игроку.
+            // Минимум 1,5 м
             var chosen = Game.Spawns.Choose(new[] { SpawnKind.Door }, Game.Rig.FloorPosition, Vector3.forward, null, new System.Random(1));
             Assert.GreaterOrEqual(Vector3.Distance(chosen.Stand, Game.Rig.FloorPosition), SpawnMap.MinDistanceToPlayer);
         }

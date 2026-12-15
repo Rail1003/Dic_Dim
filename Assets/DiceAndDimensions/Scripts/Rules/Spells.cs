@@ -3,7 +3,6 @@ using System.Collections.Generic;
 
 namespace DiceAndDimensions.Rules
 {
-    /// <summary>Замкнутый жест в плоскости перед игроком, координаты в метрах.</summary>
     public static class SpellRunes
     {
         public static SpellId? Recognize(IReadOnlyList<(float x, float y)> points)
@@ -21,7 +20,7 @@ namespace DiceAndDimensions.Rules
             float w = right - left, h = top - bottom;
             if (w < 0.09f || h < 0.09f || w / h < 0.6f || w / h > 1.7f) return null;
 
-            // Взвешиваем по длине отрезков, чтобы паузы на углах не искажали форму.
+            // Взвешивание по длине
             double area = 0, length = 0, circle = 0, triangle = 0;
             var prev = points[points.Count - 1];
             foreach (var p in points)
@@ -51,7 +50,7 @@ namespace DiceAndDimensions.Rules
         FireBolt, RayOfFrost, BladeWard, TrueStrike,
         // 1-й круг (2-й уровень)
         WitchBolt, Thunderwave, MagicMissile, Shield, FalseLife,
-        // 2-й и 3-й круги (3-й уровень)
+        // Круги 2–3
         Shatter, ElementalBreath, StoneHand, Counterspell, Fireball, LightningBolt,
         // 4-й круг (4-й уровень)
         IceStorm, AcidBomb,
@@ -61,21 +60,13 @@ namespace DiceAndDimensions.Rules
 
     public enum SpellKind
     {
-        /// <summary>Дальнобойная атака заклинанием по одной цели (бросок атаки).</summary>
         RangedAttack,
-        /// <summary>Одна цель делает спасбросок.</summary>
         TargetSave,
-        /// <summary>Область: каждая цель делает спасбросок.</summary>
         Area,
-        /// <summary>Попадает автоматически.</summary>
         AutoHit,
-        /// <summary>Эффект на самого волшебника.</summary>
         Self,
-        /// <summary>Метка на цели.</summary>
         Mark,
-        /// <summary>Реакция в ход противников; не зависит от секундной перезарядки.</summary>
         Reaction,
-        /// <summary>Рукопашные атаки заклинанием по нескольким целям.</summary>
         MultiAttack
     }
 
@@ -85,21 +76,16 @@ namespace DiceAndDimensions.Rules
     {
         public SpellId Id;
         public string NameRu;
-        /// <summary>0 — заговор, 1–5 — круг заклинания.</summary>
         public int Circle;
         public SpellKind Kind;
         public AreaShape Shape;
-        /// <summary>Радиус сферы/цилиндра, длина конуса/линии или сторона куба в футах D&amp;D.</summary>
         public float SizeFeet;
-        /// <summary>Дальность в футах; 0 — на себя или от заклинателя.</summary>
         public float RangeFeet;
         public Ability SaveAbility;
         public DiceExpression Damage;
         public DamageType DamageType;
         public bool Concentration;
-        /// <summary>Что делает заклинание — текст для игрока, без цифр.</summary>
         public string Summary;
-        /// <summary>Как его применить в игре.</summary>
         public string HowTo;
 
         public bool IsCantrip => Circle == 0;
@@ -108,7 +94,6 @@ namespace DiceAndDimensions.Rules
                                    Kind == SpellKind.AutoHit || Kind == SpellKind.Mark;
     }
 
-    /// <summary>Выбор заклинаний при получении уровня (GDD, раздел 7.3).</summary>
     public sealed class SpellChoice
     {
         public int Level;
@@ -119,7 +104,6 @@ namespace DiceAndDimensions.Rules
 
     public static class SpellCatalog
     {
-        /// <summary>Сколько раундов длится концентрация «до 1 минуты» (раунд D&amp;D — 6 секунд).</summary>
         public const int ConcentrationRounds = 10;
 
         static readonly Dictionary<SpellId, SpellDef> Defs = Build();
@@ -167,9 +151,6 @@ namespace DiceAndDimensions.Rules
             return Choices[level - 1];
         }
 
-        /// <summary>
-        /// Рост урона заговоров: вторая кость с 3-го уровня, третья — с 5-го (GDD, раздел 7.3).
-        /// </summary>
         public static int CantripDiceCount(int level)
         {
             if (level >= 5) return 3;
@@ -181,7 +162,7 @@ namespace DiceAndDimensions.Rules
         {
             var list = new[]
             {
-                // ---------- Заговоры ----------
+                // Заговоры
                 new SpellDef
                 {
                     Id = SpellId.FireBolt, NameRu = "Огненный снаряд", Circle = 0, Kind = SpellKind.RangedAttack,
@@ -210,7 +191,7 @@ namespace DiceAndDimensions.Rules
                     HowTo = "Наведи руку на врага, зажми курок и отпусти."
                 },
 
-                // ---------- 1-й круг ----------
+                // 1-й круг
                 new SpellDef
                 {
                     Id = SpellId.WitchBolt, NameRu = "Ведьмин снаряд", Circle = 1, Kind = SpellKind.RangedAttack,
@@ -247,7 +228,7 @@ namespace DiceAndDimensions.Rules
                     HowTo = "Открой страницу и нажми курок."
                 },
 
-                // ---------- 2-й и 3-й круги ----------
+                // Круги 2–3
                 new SpellDef
                 {
                     Id = SpellId.Shatter, NameRu = "Дребезги", Circle = 2, Kind = SpellKind.Area,
@@ -296,7 +277,7 @@ namespace DiceAndDimensions.Rules
                     HowTo = "Наведи руку вдоль ряда врагов, зажми курок и отпусти."
                 },
 
-                // ---------- 4-й круг ----------
+                // 4-й круг
                 new SpellDef
                 {
                     Id = SpellId.IceStorm, NameRu = "Град", Circle = 4, Kind = SpellKind.Area,
@@ -314,7 +295,7 @@ namespace DiceAndDimensions.Rules
                     HowTo = "Наведи руку на точку, зажми курок и отпусти."
                 },
 
-                // ---------- 5-й круг ----------
+                // 5-й круг
                 new SpellDef
                 {
                     Id = SpellId.MindStrike, NameRu = "Удар по разуму", Circle = 5, Kind = SpellKind.Area,
@@ -338,10 +319,6 @@ namespace DiceAndDimensions.Rules
         }
     }
 
-    /// <summary>
-    /// Ячейки заклинаний по кругам. Таблица из GDD (раздел 7.3):
-    /// ур.1 — 0/0/0/0/0, ур.2 — 3/0/0/0/0, ур.3 — 4/3/2/0/0, ур.4 — 4/3/3/1/0, ур.5 — 4/3/3/3/2.
-    /// </summary>
     public sealed class SpellSlots
     {
         public const int MaxCircle = 5;
@@ -364,7 +341,6 @@ namespace DiceAndDimensions.Rules
             return Table[level - 1][circle - 1];
         }
 
-        /// <summary>Устанавливает максимум по уровню и полностью восстанавливает ячейки.</summary>
         public void SetForLevel(int level)
         {
             for (int circle = 1; circle <= MaxCircle; circle++)

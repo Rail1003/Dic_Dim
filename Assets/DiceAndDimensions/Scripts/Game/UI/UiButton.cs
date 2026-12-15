@@ -4,7 +4,6 @@ using UnityEngine;
 
 namespace DiceAndDimensions
 {
-    /// <summary>Кнопка объёмной панели: нажимается лучом от руки с курком или пальцем виртуальной руки.</summary>
     public sealed class UiButton : MonoBehaviour
     {
         static readonly Color Hover = new Color(0.55f, 0.25f, 0.1f);

@@ -6,10 +6,8 @@ namespace DiceAndDimensions.Rules
 
     public enum MonsterRole { Melee, Ranged, Caster, Boss }
 
-    /// <summary>Места появления противников в комнате (GDD, раздел 5).</summary>
     public enum SpawnKind { Door, Corner, Window, Furniture, Floor, WallPortal }
 
-    /// <summary>Состояние врага, которое игрок считывает без цифр (GDD, раздел 3).</summary>
     public enum MonsterCondition { Healthy, Wounded, NearDeath, Dead }
 
     public sealed class MonsterAttackDef
@@ -23,20 +21,15 @@ namespace DiceAndDimensions.Rules
 
     public enum MonsterSpellKind
     {
-        /// <summary>Дальнобойная атака заклинанием против КД игрока.</summary>
         RangedAttack,
-        /// <summary>Рукопашная атака заклинанием против КД игрока.</summary>
         MeleeAttack,
-        /// <summary>Спасбросок игрока: при успехе урона нет.</summary>
         SaveOrNothing,
-        /// <summary>Область с предупреждением: игрок в области делает спасбросок, при успехе — половина урона.</summary>
         AreaSaveHalf
     }
 
     public sealed class MonsterSpellDef
     {
         public string NameRu;
-        /// <summary>Круг заклинания: до 3-го «Контрзаклинание» прерывает автоматически.</summary>
         public int Circle;
         public MonsterSpellKind Kind;
         public int ToHit;
@@ -44,7 +37,6 @@ namespace DiceAndDimensions.Rules
         public Ability SaveAbility;
         public DiceExpression Damage;
         public DamageType DamageType;
-        /// <summary>Сколько раз можно сотворить; меньше нуля — без ограничений.</summary>
         public int Uses = -1;
     }
 
@@ -59,12 +51,10 @@ namespace DiceAndDimensions.Rules
         public AbilityScores Abilities;
         public MonsterRole Role;
         public bool Undead;
-        /// <summary>«Стойкость нежити» зомби: шанс остаться с 1 хитом вместо гибели.</summary>
         public bool UndeadFortitude;
         public MonsterAttackDef[] Attacks = new MonsterAttackDef[0];
         public int AttacksPerTurn = 1;
         public MonsterSpellDef[] Spells = new MonsterSpellDef[0];
-        /// <summary>Откуда предпочитает появляться, по убыванию приоритета.</summary>
         public SpawnKind[] SpawnPreferences = { SpawnKind.Door };
 
         public MonsterAttackDef MeleeAttack
@@ -88,13 +78,11 @@ namespace DiceAndDimensions.Rules
         }
     }
 
-    /// <summary>Противник в бою.</summary>
     public sealed class Monster : Combatant
     {
         readonly Dictionary<MonsterSpellDef, int> _spellUses = new Dictionary<MonsterSpellDef, int>();
 
         public MonsterDef Def { get; }
-        /// <summary>Последнее состояние, о котором уже сообщено событием.</summary>
         public MonsterCondition ReportedCondition { get; internal set; } = MonsterCondition.Healthy;
 
         public Monster(MonsterDef def, int index)
@@ -109,7 +97,6 @@ namespace DiceAndDimensions.Rules
         public override int ArmorClass => Def.ArmorClass;
         public override int ProficiencyBonus => Def.ProficiencyBonus;
 
-        /// <summary>Раненым враг считается ниже 50% хитов, при смерти — ниже 25%.</summary>
         public MonsterCondition Condition
         {
             get
@@ -133,10 +120,6 @@ namespace DiceAndDimensions.Rules
         }
     }
 
-    /// <summary>
-    /// Бестиарий. КД и хиты — из GDD (раздел 6); характеристики и атаки — из базовых блоков
-    /// D&amp;D 5e (SRD). Значения Мордрейна подобраны под игрока 5-го уровня и правятся здесь.
-    /// </summary>
     public static class Bestiary
     {
         // Заклинания фанатика культа.
@@ -167,7 +150,7 @@ namespace DiceAndDimensions.Rules
             Damage = DiceExpression.D(4, 6), DamageType = DamageType.Necrotic
         };
 
-        // Важно: таблица строится после заклинаний выше — статические поля инициализируются по порядку.
+        // Порядок инициализации
         static readonly Dictionary<MonsterId, MonsterDef> Defs = Build();
 
         public static MonsterDef Get(MonsterId id) => Defs[id];
@@ -288,7 +271,7 @@ namespace DiceAndDimensions.Rules
                 },
                 new MonsterDef
                 {
-                    // Основа — лич D&D 5e (КД 17, хиты 135). Атаки и Сл ослаблены под одиночного героя 5-го уровня.
+                    // Лич D&D 5e
                     Id = MonsterId.Mordrein, NameRu = "Архилич Мордрейн", ArmorClass = 17, HitPoints = 135, SpeedFeet = 30,
                     ProficiencyBonus = 3,
                     Abilities = new AbilityScores(11, 16, 16, 20, 14, 16), Role = MonsterRole.Boss, Undead = true,

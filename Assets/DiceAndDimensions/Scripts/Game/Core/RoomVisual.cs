@@ -2,12 +2,6 @@ using UnityEngine;
 
 namespace DiceAndDimensions
 {
-    /// <summary>
-    /// Модель комнаты, нарисованная виртуально: пол, контуры стен, дверные и оконные проёмы, мебель.
-    /// Нужна, когда игрок не видит настоящую комнату — без гарнитуры (мышь и клавиатура) или когда
-    /// passthrough через Quest Link выключен. Если passthrough работает, модель скрыта: игрок видит
-    /// свою настоящую комнату, а враги выходят из её настоящих дверей и углов.
-    /// </summary>
     public sealed class RoomVisual : MonoBehaviour
     {
         GameObject _content;
@@ -33,7 +27,7 @@ namespace DiceAndDimensions
             float floor = room.FloorY;
             float height = Mathf.Max(2f, room.CeilingY - floor);
 
-            // Пол: тёмный камень по границам комнаты.
+            // Границы пола
             if (room.Outline.Count >= 3)
             {
                 var bounds = new Bounds(room.Outline[0], Vector3.zero);
@@ -42,7 +36,7 @@ namespace DiceAndDimensions
                     new Vector2(bounds.size.x, bounds.size.z), Mat.Opaque(new Color(0.16f, 0.15f, 0.14f)));
                 floorQuad.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
 
-                // Контур стен: низкий плинтус и полупрозрачные стены, чтобы видеть границы игровой зоны.
+                // Контур стен
                 var wallMaterial = Mat.Transparent(new Color(0.35f, 0.3f, 0.28f, 0.35f));
                 var trimMaterial = Mat.Opaque(new Color(0.3f, 0.26f, 0.22f));
                 for (int i = 0; i < room.Outline.Count; i++)
@@ -61,11 +55,11 @@ namespace DiceAndDimensions
                 }
             }
 
-            // Двери и окна — тёмные проёмы: именно отсюда выходят противники.
+            // Проёмы
             foreach (var door in room.Doors) Opening(root, door, new Color(0.05f, 0.04f, 0.04f), "Door");
             foreach (var window in room.Windows) Opening(root, window, new Color(0.35f, 0.5f, 0.6f), "Window");
 
-            // Мебель — простые объёмы, за которыми прячутся враги.
+            // Мебель
             var furnitureMaterial = Mat.Opaque(new Color(0.38f, 0.27f, 0.18f));
             foreach (var item in room.Furniture)
             {

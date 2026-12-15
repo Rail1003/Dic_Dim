@@ -6,10 +6,6 @@ using UnityEngine;
 
 namespace DiceAndDimensions
 {
-    /// <summary>
-    /// Ведёт этап (GDD, разделы 3, 6 и 8): волны противников, смена времени действия игрока и хода
-    /// противников, поведение врагов, фазы Мордрейна, спасброски от смерти.
-    /// </summary>
     public sealed class CombatDirector : MonoBehaviour
     {
         public CombatEngine Engine { get; private set; }
@@ -65,7 +61,7 @@ namespace DiceAndDimensions
             if (!Running || Engine == null) return;
             Engine.Tick(Time.deltaTime);
 
-            // Бить некого — не заставляем игрока ждать таймер.
+            // Завершение хода
             if (Engine.Turns.Phase == TurnPhase.PlayerAction && Engine.Turns.Round > 0 && TargetableCount() == 0)
                 Engine.EndPlayerTurnEarly();
         }
@@ -80,14 +76,14 @@ namespace DiceAndDimensions
 
         Vector3 PlayerFeet => Game.Rig.FloorPosition;
 
-        // ------------------------------------------------------------------ ход этапа
+        // ход этапа
 
         IEnumerator Run()
         {
             yield return new WaitForSeconds(1f);
             yield return SpawnWave();
 
-            // Перед боем перед игроком появляется таймер на 6 секунд.
+            // Таймер боя
             Engine.BeginPlayerTurn();
 
             while (true)
@@ -127,7 +123,7 @@ namespace DiceAndDimensions
             StageCleared?.Invoke();
         }
 
-        // ------------------------------------------------------------------ появление
+        // появление
 
         IEnumerator SpawnWave()
         {
@@ -171,19 +167,19 @@ namespace DiceAndDimensions
             yield return new WaitForSeconds(0.8f);
         }
 
-        // ------------------------------------------------------------------ ход противников
+        // ход противников
 
         IEnumerator EnemyTurn(Action<bool> cleared)
         {
             int alive = Engine.AliveMonsters;
             bool wavesLeft = _nextWave < Stage.Waves.Length;
 
-            // Кто действует в этот ход: только те, кто уже был в комнате. Появление — действие новых.
+            // Очередь хода
             var acting = new List<EnemyActor>();
             foreach (var enemy in Game.Enemies)
                 if (enemy != null && enemy.Targetable) acting.Add(enemy);
 
-            // Следующая группа появляется, когда предыдущая почти уничтожена.
+            // Следующая группа
             if (wavesLeft && alive <= Campaign.NextWaveWhenAliveAtMost &&
                 alive + Stage.Waves[_nextWave].Monsters.Length <= Campaign.MaxMonstersInRoom)
             {
@@ -202,7 +198,7 @@ namespace DiceAndDimensions
                 }
             }
 
-            // Сначала все перемещаются одновременно, затем атакуют по очереди — так атаки хорошо читаются.
+            // Сначала перемещение
             var escaped = new HashSet<EnemyActor>();
             int moving = 0;
             foreach (var enemy in acting)
@@ -210,7 +206,7 @@ namespace DiceAndDimensions
                 if (enemy == null || !enemy.Targetable) continue;
                 if (enemy.Monster.Has(StatusKind.Restrained))
                 {
-                    // Опутанный тратит действие, чтобы вырваться.
+                    // Освобождение
                     bool free = Engine.MonsterTryBreakFree(enemy.Monster);
                     enemy.SetRestrained(!free);
                     escaped.Add(enemy);
@@ -252,7 +248,7 @@ namespace DiceAndDimensions
         IEnumerator MoveAndCount(EnemyActor enemy, Vector3 destination, Action done)
         {
             var monster = enemy.Monster;
-            // Запас хода: скорость D&D в футах, пересчитанная под комнату; замедленные проходят половину.
+            // Дальность хода
             float budget = monster.Def.SpeedFeet / 10f;
             if (monster.Has(StatusKind.Slowed)) budget *= 0.5f;
             float speed = monster.Def.Id == MonsterId.Ghoul ? 2f : monster.Def.SpeedFeet <= 20 ? 0.8f : 1.3f;
@@ -260,7 +256,6 @@ namespace DiceAndDimensions
             done();
         }
 
-        /// <summary>Рукопашные идут к игроку и останавливаются на дистанции атаки; дальнобойные держат дистанцию.</summary>
         Vector3 DesiredPosition(EnemyActor enemy)
         {
             var player = PlayerFeet;
@@ -279,7 +274,7 @@ namespace DiceAndDimensions
             var room = Game.Room;
             if (room != null && !room.Contains(target, 0.25f))
             {
-                // Отступать некуда — враг не выталкивает бой к стенам.
+                // Предел отступления
                 if (enemy.Def.Role != MonsterRole.Melee) return enemy.transform.position;
                 target = player + direction * Mathf.Min(wanted, distance);
             }
@@ -339,7 +334,7 @@ namespace DiceAndDimensions
                 if (!enemy.Targetable || Engine.Turns.Phase != TurnPhase.EnemyTurn) yield break;
                 yield return enemy.WindUp(0.9f);
                 if (!enemy.Targetable) yield break;
-                // Щит учитывается в момент удара: исход всё равно решает бросок к20 против КД.
+                // Проверка блока
                 Engine.MonsterAttack(monster, melee, ShieldRaised(enemy));
                 yield return new WaitForSeconds(0.35f);
             }
@@ -360,12 +355,8 @@ namespace DiceAndDimensions
             Engine.MonsterCastSpell(enemy.Monster, spell, ShieldRaised(enemy));
         }
 
-        // ------------------------------------------------------------------ архилич Мордрейн
+        // архилич Мордрейн
 
-        /// <summary>
-        /// Фазы (GDD, раздел 6): 1 — заклинания с дистанции и призыв скелетов; 2 — ниже половины хитов,
-        /// телепорты и заклинания по области; 3 — при смерти, комната темнеет, свита призывается непрерывно.
-        /// </summary>
         IEnumerator BossAct(EnemyActor boss)
         {
             _bossTurn++;
@@ -385,7 +376,7 @@ namespace DiceAndDimensions
 
             if (phase == 2)
             {
-                // Телепорт в дальнюю от игрока точку комнаты.
+                // Телепортация
                 SpawnPoint far = null;
                 float farDistance = 0f;
                 foreach (var point in Game.Spawns.Points)
@@ -413,12 +404,11 @@ namespace DiceAndDimensions
             yield return CastSpell(boss, Bestiary.WitheringRay, 1.6f);
         }
 
-        /// <summary>Заклинание по области с предупреждением: игрок видит круг и успевает выйти из него.</summary>
         IEnumerator AreaSpell(EnemyActor boss, MonsterSpellDef spell)
         {
             const float radius = 1.1f;
             var center = PlayerFeet;
-            // Круг смещён от центра комнаты, чтобы безопасный шаг вёл к середине, а не к стенам и мебели.
+            // Смещение круга
             if (Game.Room != null)
             {
                 var outward = center - Game.Room.Center;
@@ -444,12 +434,8 @@ namespace DiceAndDimensions
             Engine.MonsterCastSpell(boss.Monster, spell, false, inside);
         }
 
-        // ------------------------------------------------------------------ спасброски от смерти
+        // спасброски от смерти
 
-        /// <summary>
-        /// Мир темнеет и затихает, слышно только сердцебиение (GDD, раздел 8). Три успеха —
-        /// персонаж поднимается с минимумом хитов; три провала — поражение.
-        /// </summary>
         IEnumerator DeathSaves(Action<bool> alive)
         {
             var effects = ScreenEffects.Instance;

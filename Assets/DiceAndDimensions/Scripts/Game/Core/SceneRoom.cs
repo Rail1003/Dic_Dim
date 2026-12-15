@@ -2,7 +2,6 @@ using UnityEngine;
 
 namespace DiceAndDimensions
 {
-    /// <summary>Геометрия тестовой комнаты в Scene задаёт границы навигации и места появления врагов.</summary>
     public sealed class SceneRoom : MonoBehaviour, IRoomSource
     {
         [Tooltip("Прямоугольный пол (Quad). Четыре угла задают игровую область.")]

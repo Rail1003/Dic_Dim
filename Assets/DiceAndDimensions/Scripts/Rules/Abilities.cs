@@ -13,7 +13,6 @@ namespace DiceAndDimensions.Rules
 
     public static class DamageTypes
     {
-        /// <summary>Дробящий, колющий и рубящий урон — от него защищает «Защита от оружия».</summary>
         public static bool IsWeaponPhysical(DamageType type)
         {
             return type == DamageType.Slashing || type == DamageType.Piercing || type == DamageType.Bludgeoning;
@@ -75,7 +74,6 @@ namespace DiceAndDimensions.Rules
 
         public int Modifier(Ability ability) => ModifierOf(Score(ability));
 
-        /// <summary>Модификатор D&amp;D: (значение − 10) / 2 с округлением вниз.</summary>
         public static int ModifierOf(int score) => (int)Math.Floor((score - 10) / 2.0);
     }
 }

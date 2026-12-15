@@ -26,7 +26,7 @@ namespace DiceAndDimensions.EditorTools
             if (models.Shield == null)
                 models.Shield = Prefab("Round Shield", DarkFantasyModelImport.Prepare(EquipmentFolder + "/shield_round_plain.fbx"), visual =>
                 {
-                    // The authors' front view of this particular mesh faces its grip.
+                    // Ориентация модели
                     visual.localRotation = Quaternion.Euler(0f, 180f, 0f);
                     var bounds = GetBounds(visual);
                     SizeAndCenter(visual, bounds, 0.52f / bounds.size.y);
@@ -34,11 +34,11 @@ namespace DiceAndDimensions.EditorTools
             if (models.Grimoire == null)
                 models.Grimoire = Prefab("Open Spellbook", RequireAsset<GameObject>(BookBasePath + ".fbx"), visual =>
                 {
-                    // The game holds the model as a vertical panel with its pages facing −Z.
+                    // Плоскость книги
                     visual.localRotation = Quaternion.Euler(-90f, 0f, 0f);
                     var bounds = GetBounds(visual);
                     SizeAndCenter(visual, bounds, 0.34f / bounds.size.x);
-                    // Put the front surface behind the interactive spell page.
+                    // Отступ страницы
                     visual.localPosition += Vector3.forward * (bounds.size.z * visual.localScale.z * 0.5f - 0.0165f);
 
                     var material = BookMaterial();
@@ -56,7 +56,7 @@ namespace DiceAndDimensions.EditorTools
         {
             return Prefab(name, DarkFantasyModelImport.Prepare(EquipmentFolder + "/" + file + ".fbx"), visual =>
             {
-                // The pack models point along +Y and their origin sits at the pommel.
+                // Ось +Y
                 visual.localRotation = Quaternion.Euler(90f, 0f, 0f);
                 var bounds = GetBounds(visual);
                 if (bounds.size.z < bounds.size.y)

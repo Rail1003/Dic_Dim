@@ -41,7 +41,7 @@ namespace DiceAndDimensions.EditorTools
                     AssetDatabase.CreateAsset(material, materialPath);
                 }
 
-                // Preserve artist-authored material changes on a subsequent import.
+                // Сохраняем материалы
                 if (material.mainTexture == null)
                 {
                     material.mainTexture = LoadAlbedo(directory, name);

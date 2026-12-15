@@ -17,20 +17,13 @@ namespace DiceAndDimensions.Rules
         public int Number;
         public string Title;
         public WaveDef[] Waves;
-        /// <summary>После последней волны появляется финальный босс.</summary>
         public bool HasBoss;
     }
 
-    /// <summary>
-    /// Пять этапов игры: один этап — один уровень (GDD, разделы 6, 7.1 и 8).
-    /// Состав волн — стартовое предложение; сложность задаётся только составом и размером волн.
-    /// </summary>
     public static class Campaign
     {
-        /// <summary>Одновременно в комнате — не больше четырёх противников.</summary>
         public const int MaxMonstersInRoom = 4;
 
-        /// <summary>Следующая волна выходит, когда от предыдущей осталось не больше стольких врагов.</summary>
         public const int NextWaveWhenAliveAtMost = 1;
 
         public static readonly StageDef[] Stages =
@@ -88,7 +81,6 @@ namespace DiceAndDimensions.Rules
         public static StageDef Stage(int number) => Stages[number - 1];
     }
 
-    /// <summary>Что игрок получает на уровне — показывается без цифр (GDD, разделы 4 и 7).</summary>
     public sealed class LevelReward
     {
         public int Level;

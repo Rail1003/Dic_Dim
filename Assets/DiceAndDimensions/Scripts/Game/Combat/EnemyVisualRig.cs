@@ -2,7 +2,6 @@ using UnityEngine;
 
 namespace DiceAndDimensions
 {
-    /// <summary>Редактируемые привязки костей импортированного противника.</summary>
     public sealed class EnemyVisualRig : MonoBehaviour
     {
         public Animator Animator;
@@ -48,7 +47,7 @@ namespace DiceAndDimensions
             }
             _posed = true;
 
-            // Оси берутся от нормализованного префаба. У каждой модели свои локальные оси костей.
+            // Оси префаба
             float lowerArms = !animated && LowerRestArms ? 67f : 0f;
             float swing = step * 25f;
             Rotate(LeftArm, lowerArms, swing * 0.6f - 68f * cast);

@@ -4,13 +4,8 @@ using System.Text;
 
 namespace DiceAndDimensions.Rules
 {
-    /// <summary>
-    /// Источник случайности. Движок правил получает его извне, чтобы тесты могли задать seed
-    /// (GDD, раздел 10: «генератор случайных чисел с заданным seed для тестов»).
-    /// </summary>
     public interface IRandomSource
     {
-        /// <summary>Целое число в диапазоне [minInclusive; maxInclusive].</summary>
         int Range(int minInclusive, int maxInclusive);
     }
 
@@ -24,10 +19,6 @@ namespace DiceAndDimensions.Rules
         public int Range(int minInclusive, int maxInclusive) => _random.Next(minInclusive, maxInclusive + 1);
     }
 
-    /// <summary>
-    /// Заранее заданная последовательность бросков — для тестов. Когда очередь заканчивается,
-    /// значения берутся из запасного генератора.
-    /// </summary>
     public sealed class ScriptedRandom : IRandomSource
     {
         readonly Queue<int> _values = new Queue<int>();
@@ -58,7 +49,6 @@ namespace DiceAndDimensions.Rules
 
     public enum RollMode { Normal, Advantage, Disadvantage }
 
-    /// <summary>Результат броска к20 (с преимуществом или помехой — два броска).</summary>
     public readonly struct D20Roll
     {
         public readonly int Natural;
@@ -90,7 +80,6 @@ namespace DiceAndDimensions.Rules
         }
     }
 
-    /// <summary>Результат броска костей: сумма и расшифровка для дебаг-оверлея.</summary>
     public readonly struct DiceResult
     {
         public readonly int Total;
@@ -103,7 +92,6 @@ namespace DiceAndDimensions.Rules
         }
     }
 
-    /// <summary>Выражение вида «2к6+3».</summary>
     public readonly struct DiceExpression
     {
         public readonly int Count;
@@ -126,7 +114,6 @@ namespace DiceAndDimensions.Rules
         public int Minimum => Count + Bonus;
         public int Maximum => Count * Sides + Bonus;
 
-        /// <summary>Бросок. При критическом попадании кости (не бонус) бросаются дважды.</summary>
         public DiceResult Roll(IRandomSource rng, bool doubleDice = false)
         {
             int count = doubleDice ? Count * 2 : Count;
@@ -167,7 +154,6 @@ namespace DiceAndDimensions.Rules
             return new D20Roll(first, second, mode);
         }
 
-        /// <summary>Преимущество и помеха взаимно отменяются.</summary>
         public static RollMode Combine(bool advantage, bool disadvantage)
         {
             if (advantage && !disadvantage) return RollMode.Advantage;

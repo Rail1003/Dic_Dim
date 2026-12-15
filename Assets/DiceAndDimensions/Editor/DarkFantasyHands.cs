@@ -5,7 +5,6 @@ using UnityEngine.Rendering;
 
 namespace DiceAndDimensions.EditorTools
 {
-    /// <summary>Добавляет модели кистей к редактируемому ригу игрока.</summary>
     public static class DarkFantasyHands
     {
         const string HandFolder = "Assets/DiceAndDimensions/Art/DarkFantasy/Hands";
@@ -122,7 +121,7 @@ namespace DiceAndDimensions.EditorTools
                         plateOffset, direction.normalized, back,
                         new Vector3(finger == 3 ? .016f : .020f, direction.magnitude * (segment == 2 ? .68f : 1f), .009f));
                     detail.gameObject.SetActive(false);
-                    // Finger plates stay under their deforming bones. The view switches them with the cuff.
+                    // Пластины пальцев
                     RegisterPlate(viewData, detail.gameObject);
                 }
             }
@@ -151,7 +150,7 @@ namespace DiceAndDimensions.EditorTools
             viewProperty.objectReferenceValue = component;
             handData.ApplyModifiedPropertiesWithoutUndo();
 
-            // Сохраняем игровые руны и устанавливаем их на внешней стороне новых наручей.
+            // Размещение рун
             var wrist = Vector3At(geometry.joints, 0);
             for (int i = 0; i < hand.BracerRunes.Length; i++)
             {
