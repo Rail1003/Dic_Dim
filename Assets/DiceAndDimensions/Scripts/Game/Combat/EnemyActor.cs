@@ -73,7 +73,7 @@ namespace DiceAndDimensions
                 case MonsterId.Cultist: Height = 1.8f; bulk = 0.9f; body = new Color(0.16f, 0.1f, 0.2f); limbs = new Color(0.7f, 0.55f, 0.45f); _eyeColor = new Color(1f, 0.8f, 0.5f); robe = true; break;
                 case MonsterId.Wight: Height = 1.9f; bulk = 1.05f; body = new Color(0.15f, 0.17f, 0.2f); limbs = new Color(0.3f, 0.33f, 0.38f); _eyeColor = new Color(0.5f, 0.7f, 1f); break;
                 case MonsterId.CultFanatic: Height = 1.85f; bulk = 0.95f; body = new Color(0.45f, 0.06f, 0.08f); limbs = new Color(0.7f, 0.55f, 0.45f); _eyeColor = new Color(1f, 0.5f, 0.1f); robe = true; break;
-                case MonsterId.OgreZombie: Height = 2.15f; bulk = 1.7f; body = new Color(0.3f, 0.4f, 0.28f); limbs = new Color(0.36f, 0.45f, 0.32f); _eyeColor = new Color(0.8f, 1f, 0.3f); break;
+                case MonsterId.OgreZombie: Height = 2.35f; bulk = 1.5f; body = new Color(0.3f, 0.4f, 0.28f); limbs = new Color(0.36f, 0.45f, 0.32f); _eyeColor = new Color(0.8f, 1f, 0.3f); break;
                 default: Height = 2.1f; bulk = 1f; body = new Color(0.1f, 0.05f, 0.14f); limbs = new Color(0.8f, 0.8f, 0.7f); _eyeColor = new Color(0.6f, 0.2f, 1f); robe = true; break;
             }
 
@@ -86,14 +86,16 @@ namespace DiceAndDimensions
             if (_asset != null) BuildFromAsset();
             else BuildProcedural(bulk, body, limbs, robe);
 
+            float width = _asset != null ? _asset.BodyWidth : 1f;
+            _model.localScale = new Vector3(width, 1f, width);
             var collider = gameObject.AddComponent<CapsuleCollider>();
             collider.isTrigger = true;
             collider.height = Height;
-            collider.radius = 0.2f + 0.08f * bulk;
+            collider.radius = (0.2f + 0.08f * bulk) * width;
             collider.center = new Vector3(0f, Height * 0.5f, 0f);
 
             // Тень-пятно под ногами помогает «поставить» врага на настоящий пол.
-            _shadow = Prim.Cylinder("Shadow", transform, Vector3.up * 0.006f, 0.56f * bulk + 0.22f,
+            _shadow = Prim.Cylinder("Shadow", transform, Vector3.up * 0.006f, (0.56f * bulk + 0.22f) * width,
                 0.002f, Mat.Transparent(new Color(0f, 0f, 0f, 0.32f)));
 
             _stoneGrip = Prim.Box("Stone Hand", transform, new Vector3(0f, Height * 0.3f, 0f), new Vector3(0.7f * bulk, Height * 0.55f, 0.7f * bulk),

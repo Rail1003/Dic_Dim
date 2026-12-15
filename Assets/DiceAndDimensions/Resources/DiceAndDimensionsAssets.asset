@@ -21,6 +21,7 @@ MonoBehaviour:
     Prefab: {fileID: 5478911713503867145, guid: ddfd8eec74b92814b9181ef4bb49d132, type: 3}
     Controller: {fileID: 0}
     Height: 1.8
+    BodyWidth: 1.35
     IdleState: 
     WalkState: 
     AttackState: 
@@ -29,6 +30,7 @@ MonoBehaviour:
     Prefab: {fileID: 2996311872757104852, guid: 57b2e40b993f55741a66ed6cd8b757a2, type: 3}
     Controller: {fileID: 9100000, guid: 246e9210f233ada429ab44b0c56da716, type: 2}
     Height: 1.8
+    BodyWidth: 1
     IdleState: Idle
     WalkState: Walk
     AttackState: 
@@ -37,6 +39,7 @@ MonoBehaviour:
     Prefab: {fileID: 5107142182385030838, guid: 2de9533423fb60b4ea743cff804e4fca, type: 3}
     Controller: {fileID: 9100000, guid: ff35476d4ca26284c9fc79ffbd8a3763, type: 2}
     Height: 1.72
+    BodyWidth: 1
     IdleState: Idle
     WalkState: Walk
     AttackState: 
@@ -45,6 +48,7 @@ MonoBehaviour:
     Prefab: {fileID: 4108600824739279989, guid: dc02ba03ba3e810408ae135be2387e34, type: 3}
     Controller: {fileID: 9100000, guid: de4a8872d1352d8408e1a1e76a3db87b, type: 2}
     Height: 1.8
+    BodyWidth: 1
     IdleState: Idle
     WalkState: Walk
     AttackState: 
@@ -53,6 +57,7 @@ MonoBehaviour:
     Prefab: {fileID: 6988162648818693174, guid: 3a748ab0c1769374192322bc363f8cfd, type: 3}
     Controller: {fileID: 9100000, guid: f443902cb22c1bd44a7342c47cba21c8, type: 2}
     Height: 1.9
+    BodyWidth: 1
     IdleState: Idle
     WalkState: Walk
     AttackState: 
@@ -61,6 +66,7 @@ MonoBehaviour:
     Prefab: {fileID: 1784959757878719611, guid: 9b7ae0781ed935e4c8599a88330796c7, type: 3}
     Controller: {fileID: 0}
     Height: 1.85
+    BodyWidth: 1.3
     IdleState: 
     WalkState: 
     AttackState: 
@@ -68,7 +74,8 @@ MonoBehaviour:
   - Monster: 6
     Prefab: {fileID: 5123756959812594307, guid: 9d2d5ecb314a30849bd21ceb799132f3, type: 3}
     Controller: {fileID: 9100000, guid: 140f7ebb7019ff143b0d8b4ee3f206df, type: 2}
-    Height: 2.15
+    Height: 2.35
+    BodyWidth: 1
     IdleState: Idle
     WalkState: 
     AttackState: 
@@ -77,6 +84,7 @@ MonoBehaviour:
     Prefab: {fileID: 411228840929917099, guid: 0ae0c0b938a02724cb46b6c9c0baa297, type: 3}
     Controller: {fileID: 9100000, guid: 2b986664cd1d39940a6c3f70dfff7dce, type: 2}
     Height: 2.1
+    BodyWidth: 1
     IdleState: Idle
     WalkState: Walk
     AttackState: 

@@ -19,6 +19,7 @@ namespace DiceAndDimensions.EditorTools
             public MonsterId Monster;
             public string Model;
             public float Height;
+            public float BodyWidth = 1f;
             public string[] Bones;
             public Vector2 Idle, Walk;
             public string Weapon;
@@ -30,7 +31,7 @@ namespace DiceAndDimensions.EditorTools
         // repeated or low-motion intervals in the original single-take FBX animations.
         static readonly Description[] Models =
         {
-            new Description { Monster = MonsterId.Skeleton, Model = "skeleton_psx", Height = 1.8f, LowerArms = true,
+            new Description { Monster = MonsterId.Skeleton, Model = "skeleton_psx", Height = 1.8f, BodyWidth = 1.35f, LowerArms = true,
                 Bones = new[] { "upper_arm.L_07", "upper_arm.R_011", "forearm.L_08", "forearm.R_012", "thigh.L_014", "thigh.R_018", "hand.R_013" },
                 Weapon = "iron_longsword", WeaponLength = 0.79f },
             new Description { Monster = MonsterId.Zombie, Model = "zombie", Height = 1.8f,
@@ -45,10 +46,10 @@ namespace DiceAndDimensions.EditorTools
             new Description { Monster = MonsterId.Wight, Model = "skeleton_lord", Height = 1.9f,
                 Bones = new[] { "L_arm_037", "R_arm_061", "L_elbow_038", "R_elbow_062", "L_leg_029", "R_leg_024", "R_wrist_063" },
                 Idle = new(0.125f, 2.95f), Walk = new(3.125f, 4.33f), Weapon = "iron_longsword", WeaponLength = 0.91f },
-            new Description { Monster = MonsterId.CultFanatic, Model = "cultist_berserker", Height = 1.85f,
+            new Description { Monster = MonsterId.CultFanatic, Model = "cultist_berserker", Height = 1.85f, BodyWidth = 1.3f,
                 Bones = new[] { "Bone.006_8", "Bone.005_5", "Bone.008_7", "Bone.007_4", "Bone.012_16", "Bone.011_13", "Bone.009_3" },
                 Weapon = "iron_longsword", WeaponLength = 0.84f },
-            new Description { Monster = MonsterId.OgreZombie, Model = "troll", Height = 2.15f,
+            new Description { Monster = MonsterId.OgreZombie, Model = "troll", Height = 2.35f,
                 Bones = new[] { "L_arm_014", "R_arm_027", "L_elbow_015", "R_elbow_028", "L_leg_02", "R_leg_06", "R_wrist_029" },
                 Idle = new(0f, 2f), Weapon = "bandit_mace", WeaponLength = 0.94f },
             new Description { Monster = MonsterId.Mordrein, Model = "overlord", Height = 2.1f,
@@ -77,6 +78,7 @@ namespace DiceAndDimensions.EditorTools
                     Monster = description.Monster,
                     Prefab = prefab,
                     Height = description.Height,
+                    BodyWidth = description.BodyWidth,
                     Controller = controller,
                     IdleState = description.Idle.y > 0f ? "Idle" : "",
                     WalkState = description.Walk.y > 0f ? "Walk" : "",
@@ -193,11 +195,70 @@ namespace DiceAndDimensions.EditorTools
                     AttachWeapon(description, root.transform, rig, hand);
                 }
 
+                FitBody(root, description.Monster, description.Height);
                 return PrefabUtility.SaveAsPrefabAsset(root, path);
             }
             finally
             {
                 Object.DestroyImmediate(root);
+            }
+        }
+
+        // Измеряем тело в игровой позе без оружия. Импортированные FBX используют
+        // разные единицы и могут менять масштаб после инициализации Animator.
+        static void FitBody(GameObject root, MonsterId id, float targetHeight)
+        {
+            if (id != MonsterId.Skeleton && id != MonsterId.CultFanatic && id != MonsterId.OgreZombie) return;
+            var rig = root.GetComponent<EnemyVisualRig>();
+            var sample = Object.Instantiate(root);
+            var mesh = new Mesh();
+            try
+            {
+                float scale = targetHeight / rig.AuthoringHeight;
+                sample.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+                sample.transform.localScale = Vector3.one * scale;
+                var pose = sample.GetComponent<EnemyVisualRig>();
+                if (pose.Animator != null)
+                {
+                    pose.Animator.Rebind();
+                    pose.Animator.Play("Idle", 0, 0.2f);
+                    pose.Animator.Update(0f);
+                }
+                pose.SetPose(pose.Animator != null, 0, 0, 0, 0, 0);
+                Bounds? body = null;
+                foreach (var skin in sample.GetComponentsInChildren<SkinnedMeshRenderer>())
+                {
+                    if (!skin.enabled) continue;
+                    skin.BakeMesh(mesh);
+                    foreach (var vertex in mesh.vertices)
+                    {
+                        var point = skin.transform.TransformPoint(vertex);
+                        var bounds = body ?? new Bounds(point, Vector3.zero);
+                        bounds.Encapsulate(point);
+                        body = bounds;
+                    }
+                }
+                if (!body.HasValue || body.Value.size.y < 0.001f)
+                    throw new InvalidOperationException("Не удалось измерить тело " + id);
+                var b = body.Value;
+                var visual = root.transform.GetChild(0);
+                visual.localPosition -= new Vector3(b.center.x, b.min.y, b.center.z) / scale;
+                PrefabUtility.RecordPrefabInstancePropertyModifications(visual);
+                rig.AuthoringHeight = b.size.y / scale;
+                var grip = root.GetComponentsInChildren<Transform>().First(t => t.name == "Weapon Grip");
+                // Компенсируем масштаб тела, чтобы меч или дубина не росли вместе с ним.
+                grip.localScale *= b.size.y / targetHeight;
+                if (id == MonsterId.Skeleton || id == MonsterId.CultFanatic)
+                {
+                    // Отвести клинок от предплечья и компенсировать расширение силуэта.
+                    grip.Rotate(48f, 0f, -23f, Space.Self);
+                    grip.localScale *= 0.84f;
+                }
+            }
+            finally
+            {
+                Object.DestroyImmediate(sample);
+                Object.DestroyImmediate(mesh);
             }
         }
 
@@ -222,6 +283,7 @@ namespace DiceAndDimensions.EditorTools
             grip.transform.rotation = Quaternion.LookRotation(facing, -forearmDirection);
             float gripFraction = description.Monster == MonsterId.Mordrein ? 0.51f : 0.10f;
             weapon.transform.position -= grip.transform.up * (desired * gripFraction);
+            if (description.Monster == MonsterId.Wight) grip.transform.Rotate(90f, 0f, 0f, Space.Self);
         }
 
         static Bounds GetBounds(GameObject root, bool includeSkinned)

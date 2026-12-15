@@ -260,7 +260,7 @@ namespace DiceAndDimensions.Tests
                 Assert.AreEqual(Game.FloorY + 1f, item.GrabPoint.y, 0.02f, item.name);
 
             var actor = EnemyActor.Create(new Monster(Bestiary.Get(MonsterId.OgreZombie), 1));
-            Assert.LessOrEqual(actor.Height, 2.15f);
+            Assert.AreEqual(2.35f, actor.Height, 0.001f);
             var shadow = actor.transform.Find("Shadow");
             Assert.IsNotNull(shadow);
             Assert.Greater(shadow.GetComponent<MeshFilter>().sharedMesh.vertexCount, 4);

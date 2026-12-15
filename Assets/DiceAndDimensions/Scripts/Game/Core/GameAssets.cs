@@ -35,6 +35,8 @@ namespace DiceAndDimensions
             public RuntimeAnimatorController Controller;
             [Tooltip("Рост модели в метрах: модель масштабируется под него.")]
             public float Height = 1.8f;
+            [Tooltip("Ширина и глубина относительно исходной модели, без изменения роста.")]
+            [Range(0.5f, 2f)] public float BodyWidth = 1f;
             public string IdleState = "Idle_Fight";
             public string WalkState = "Walking";
             public string AttackState = "Attack";
