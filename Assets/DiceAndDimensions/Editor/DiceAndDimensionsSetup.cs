@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using System.IO;
-using DiceAndDimensions.Rules;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -133,23 +132,8 @@ namespace DiceAndDimensions.EditorTools
             assets.Transparent = MaterialAsset("DD_Transparent", unlit, material => MakeTransparent(material, false));
             assets.Additive = MaterialAsset("DD_Additive", unlit, material => MakeTransparent(material, true));
 
-            AssignOrcModel(assets);
             EditorUtility.SetDirty(assets);
             return assets;
-        }
-
-        static void AssignOrcModel(GameAssets assets)
-        {
-            if (assets.FindModel(MonsterId.OgreZombie) != null) return;
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Scenes/Testing/orc/def.fbx");
-            var controller = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>("Assets/Scenes/Testing/orc/OrcAnimatorController.controller");
-            if (prefab == null) return;
-
-            var models = new List<GameAssets.EnemyModel>(assets.EnemyModels)
-            {
-                new GameAssets.EnemyModel { Monster = MonsterId.OgreZombie, Prefab = prefab, Controller = controller, Height = 2.4f }
-            };
-            assets.EnemyModels = models.ToArray();
         }
 
         // сцена
