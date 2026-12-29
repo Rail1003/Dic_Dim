@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320">
+<defs><linearGradient id="bg"><stop stop-color="#190F20"/><stop offset="1" stop-color="#60283D"/></linearGradient><pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#FFC686" opacity=".1"/></pattern></defs>
+<rect width="1280" height="320" fill="url(#bg)"/><rect width="1280" height="320" fill="url(#grid)"/>
+<g fill="#FFC686" font-family="monospace" font-size="20" letter-spacing="3"><text x="64" y="76">TURN-BASED RPG    /    MIXED REALITY</text><text x="64" y="258">RAIL MUSIN    /    UNITY + C#</text></g>
+<text x="60" y="185" fill="#FFF6E6" font-family="Georgia,serif" font-size="82">Dice &amp; Dimensions</text>
+<g transform="translate(1040 160)" stroke="#FFC686" color="#FFC686" fill="none" stroke-width="2"><circle r="137" opacity=".4"/><circle r="146" stroke-dasharray="2 9"/><g stroke-width="3" stroke-linejoin="round"><path fill="#3C1D31" d="M0 -116L101 -58V58L0 116L-101 58V-58Z"/><path d="M0 -116L-74 43H74Z M-101 -58L0 -86L101 -58L74 43L0 116L-74 43L-101 -58 M-101 58L-74 43 M101 58L74 43"/><text text-anchor="middle" y="23" font-size="54" font-family="Georgia,serif" stroke="none" fill="currentColor">20</text></g></g></svg>
